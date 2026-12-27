@@ -20,6 +20,10 @@ describe('Report a Bug', () => {
     expect(read('electron-builder.cjs')).toContain('src/lib/publik/publik-report.js');
   });
 
+  it('can be released with another notary profile', () => {
+    expect(read('scripts/publik-release.sh')).toContain('NOTARY_PROFILE="${NOTARY_PROFILE:-publik}"');
+  });
+
   it('is on every main page', () => {
     for (const file of [
       'src/components/EmptyChat.tsx',
