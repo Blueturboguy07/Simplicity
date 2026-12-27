@@ -153,7 +153,7 @@ function extract(tgz, into, excludes = []) {
     into,
     '--strip-components=1',
     ...excludes.flatMap((pattern) => ['--exclude', pattern]),
-  ]);
+  ], { windowsHide: true });
   fs.rmSync(tgz, { force: true });
 }
 
@@ -328,9 +328,9 @@ export async function provision(dataDir, onLog) {
   /* Same two-step upstream's Dockerfile uses: seed the build deps, then install
      SearXNG itself editable so it keeps its templates and static assets. */
   execFileSync(py, ['-m', 'pip', 'install', '--upgrade', 'pip', 'setuptools', 'wheel',
-    'pyyaml', 'msgspec', 'typing_extensions'], { stdio: 'ignore' });
+    'pyyaml', 'msgspec', 'typing_extensions'], { stdio: 'ignore', windowsHide: true });
   execFileSync(py, ['-m', 'pip', 'install', '--use-pep517', '--no-build-isolation',
-    '-e', p.src], { stdio: 'ignore' });
+    '-e', p.src], { stdio: 'ignore', windowsHide: true });
 
   writeSettings(p);
   fs.writeFileSync(p.marker, new Date().toISOString());
@@ -366,6 +366,8 @@ export async function start(dataDir, onLog) {
     },
     stdio: ['ignore', fd, fd],
     detached: false,
+    /* Without this Windows opens an empty console window on top of the app. */
+    windowsHide: true,
   });
   proc.on('exit', () => {
     proc = null;
