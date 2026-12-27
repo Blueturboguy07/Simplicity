@@ -41,7 +41,11 @@
     <div id="status">Starting…</div>
     <div id="hint"></div>
   </div>
+  <script src="../src/lib/publik/publik-report.js"></script>
   <script>
+    /* "Report a Bug": a person whose app does not start must be able to say so. */
+    if (window.publikReportBridge) PublikReport.mount({ pages: ['start'], errors: false });
+
     /* The shell drives these from main.mjs via executeJavaScript. */
     window.__setStatus = (message) => {
       document.getElementById('status').textContent = message;
@@ -53,6 +57,7 @@
     };
     window.__setError = (message) => {
       document.body.classList.add('error');
+      window.PublikReport?.note('Simplicity could not start');
       document.getElementById('status').textContent = message;
       document.getElementById('hint').textContent =
         'Details were written to the log — see the dialog for its location.';

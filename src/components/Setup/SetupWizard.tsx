@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { UIConfigSections } from '@/lib/config/types';
 import { AnimatePresence, motion } from 'framer-motion';
 import SetupConfig from './SetupConfig';
+import BugButton from '@/components/BugButton';
 
 const SetupWizard = ({
   configSections,
@@ -31,6 +32,7 @@ const SetupWizard = ({
 
   return (
     <div className="bg-light-primary dark:bg-dark-primary h-screen w-screen fixed inset-0 overflow-hidden">
+      <BugButton page="setup" floating />
       <AnimatePresence>
         {showWelcome && (
           <div className="absolute inset-0 flex items-center justify-center overflow-hidden">

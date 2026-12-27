@@ -40,7 +40,7 @@ REPO=Blueturboguy07/Simplicity
 BRANCH=desktop
 BUNDLE_ID=com.simplicity.desktop
 IDENTITY='Developer ID Application: Mann Bellani (R5R3ZS54LV)'
-NOTARY_PROFILE=publik
+NOTARY_PROFILE="${NOTARY_PROFILE:-publik}"
 KEY_SERVICE=publik-update-key
 DR_EXPECTED='identifier "com.simplicity.desktop" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = R5R3ZS54LV'
 DMG=Simplicity-mac-arm64.dmg

@@ -5,6 +5,7 @@ import { formatTimeDifference } from '@/lib/utils';
 import { BookOpenText, ClockIcon, FileText, Globe2Icon } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import BugButton from '@/components/BugButton';
 
 export interface Chat {
   id: string;
@@ -40,7 +41,8 @@ const Page = () => {
 
   return (
     <div>
-      <div className="flex flex-col pt-10 border-b border-light-200/20 dark:border-dark-200/20 pb-6 px-2">
+      <div className="relative flex flex-col pt-10 border-b border-light-200/20 dark:border-dark-200/20 pb-6 px-2">
+        <BugButton page="library" className="absolute right-2 top-2 flex" />
         <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
           <div className="flex items-center justify-center">
             <BookOpenText size={45} className="mb-2.5" />

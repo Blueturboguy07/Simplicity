@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import SmallNewsCard from '@/components/Discover/SmallNewsCard';
 import MajorNewsCard from '@/components/Discover/MajorNewsCard';
+import BugButton from '@/components/BugButton';
 
 export interface Discover {
   title: string;
@@ -64,6 +65,7 @@ const Page = () => {
     } catch (err: any) {
       console.error('Error fetching data:', err.message);
       toast.error('Error fetching data');
+      globalThis.PublikReport?.note('Discover: Error fetching data');
     } finally {
       setLoading(false);
     }
@@ -76,7 +78,8 @@ const Page = () => {
   return (
     <>
       <div>
-        <div className="flex flex-col pt-10 border-b border-light-200/20 dark:border-dark-200/20 pb-6 px-2">
+        <div className="relative flex flex-col pt-10 border-b border-light-200/20 dark:border-dark-200/20 pb-6 px-2">
+          <BugButton page="discover" className="absolute right-2 top-2 flex" />
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div className="flex items-center justify-center">
               <Globe2Icon size={45} className="mb-2.5" />

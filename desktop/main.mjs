@@ -26,11 +26,14 @@ import { pickServerPort } from './serverPort.mjs';
    start-up, the plan choice, usage counts and this computer's publik install
    key. It runs in this process only; the window and the server never hold the
    app token. */
-import { credentialPath, ensureSignedIn, resolveProvider } from './publik.mjs';
+import { credentialPath, ensureSignedIn, readCredential, resolveProvider } from './publik.mjs';
 import { electronGateUI } from './publik-gate.mjs';
 /* Signed self-updates (publik-updater.cjs, see docs/updates.md). A CommonJS
    file: its module.exports is the default import. */
 import publikUpdater from './publik-updater.cjs';
+/* "Report a Bug": the call to publik, the Help menu, the Dock menu (macOS)
+   and the taskbar menu (Windows). */
+import report from './electron-report.cjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -40,6 +43,24 @@ let serverURL = null;
 let healthTimer = null;
 
 const dataDir = () => app.getPath('userData');
+
+if (process.platform === 'win32') {
+  /* The installer's shortcut has this ID; the taskbar menu must use it too. */
+  app.setAppUserModelId('com.simplicity.desktop');
+  /* One copy only: the taskbar menu starts the app again with
+     --report-a-bug, and the running app must get that call. */
+  if (!app.requestSingleInstanceLock()) app.exit(0);
+  app.on('second-instance', () => {
+    if (mainWindow?.isMinimized()) mainWindow.restore();
+    mainWindow?.focus();
+  });
+}
+report.setupReport({
+  slug: 'simplicity',
+  app: 'Simplicity',
+  key: () => readCredential()?.key,
+  url: process.env.PUBLIK_ORIGIN && `${process.env.PUBLIK_ORIGIN}/api/report`, // tests only
+});
 
 /* One append-only log for everything the shell and its children emit, at
    <userData>/logs/simplicity.log. Opened lazily and reused so both stdout and
@@ -279,7 +300,11 @@ async function createWindow() {
     backgroundColor: '#0a0a0a',
     title: 'Simplicity',
     show: false,
-    webPreferences: { contextIsolation: true, nodeIntegration: false },
+    webPreferences: {
+      preload: path.join(__dirname, 'publik-report-preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
   });
 
   /* External links belong in the system browser, not a second app window. */

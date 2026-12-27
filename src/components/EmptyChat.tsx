@@ -13,6 +13,7 @@ import {
   getShowNewsWidget,
   getShowWeatherWidget,
 } from '@/lib/config/clientRegistry';
+import BugButton from '@/components/BugButton';
 
 const EmptyChat = () => {
   const [showWeather, setShowWeather] = useState(() =>
@@ -48,7 +49,10 @@ const EmptyChat = () => {
         {/* Perplexity ground truth: a circular lock button top-left of the
             composer toggles incognito for this thread only. */}
         <IncognitoToggle />
-        <SettingsButtonMobile />
+        <div className="flex items-center gap-3">
+          <BugButton page="home" />
+          <SettingsButtonMobile />
+        </div>
       </div>
       <div className="flex flex-col items-center justify-center min-h-screen max-w-screen-sm mx-auto p-2 space-y-4">
         <div className="flex flex-col items-center justify-center w-full space-y-8">
