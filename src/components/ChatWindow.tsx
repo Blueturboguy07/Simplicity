@@ -73,7 +73,7 @@ const ChatWindow = () => {
     )
   ) : (
     <div className="flex items-center justify-center min-h-screen w-full">
-      <BugButton page="loading" floating />
+      <BugButton floating />
       <Loader />
     </div>
   );

@@ -21,7 +21,8 @@ const BugButton = ({
   floating,
   className,
 }: {
-  page: string;
+  /* Absent: a passing screen (loading) that is not a page. */
+  page?: string;
   /* At the top right of the window, for screens that have no bar of their own. */
   floating?: boolean;
   className?: string;
@@ -30,7 +31,7 @@ const BugButton = ({
 
   useEffect(() => {
     if (!('publikReportBridge' in window)) return;
-    if (visited[visited.length - 1] !== page) visited.push(page);
+    if (page && visited[visited.length - 1] !== page) visited.push(page);
     return window.PublikReport.mount({
       target: floating ? undefined : place.current,
       /* Error texts of the system can quote a question or an answer. Only the
