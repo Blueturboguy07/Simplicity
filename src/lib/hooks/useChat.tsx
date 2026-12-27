@@ -188,6 +188,7 @@ const checkConfig = async (
   } catch (err: any) {
     console.error('An error occurred while checking the configuration:', err);
     toast.error(err.message);
+    globalThis.PublikReport?.note('Configuration check failed');
     setIsConfigReady(false);
     setHasError(true);
   }
@@ -614,6 +615,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
         toast.error(
           typeof errorData === 'string' ? errorData : errorData.message,
         );
+        globalThis.PublikReport?.note('Answer failed');
         setLoading(false);
         setResearchEnded(true);
         /* The toast vanishes in seconds — the turn itself must show the
@@ -867,6 +869,7 @@ export const ChatProvider = ({ children }: { children: React.ReactNode }) => {
     if (!res.ok) {
       const body = await res.json().catch(() => null);
       toast.error(body?.message ?? 'That request failed. Try again.');
+      globalThis.PublikReport?.note(`Question not accepted (HTTP ${res.status})`);
       setLoading(false);
       setMessages((prev) => prev.filter((msg) => msg.messageId !== messageId));
       return;

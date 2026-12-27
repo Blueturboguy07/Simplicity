@@ -12,11 +12,14 @@
 //
 // Closing the gate window before the gate resolves quits the app: there is no way past it.
 import { app, BrowserWindow, ipcMain, shell } from "electron";
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const PRELOAD = join(dirname(fileURLToPath(import.meta.url)), "publik-gate-preload.cjs");
 const CHANNEL = "publik-gate:press";
+// "Report a Bug" goes into the page as text: a data: page cannot load a file.
+const REPORT = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "src", "lib", "publik", "publik-report.js"), "utf8");
 
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -54,7 +57,8 @@ function page(screen, appName) {
 <p>${esc(screen.body)}</p>
 ${screen.note ? `<p class="note">${esc(screen.note)}</p>` : ""}
 <div class="buttons">${buttons}</div>
-</main><script>
+</main><script>${REPORT}</script><script>
+  PublikReport.mount({ pages: ["sign-in"], colors: { light: { bg: "#fafafa", surface: "#ededed", text: "#1b1b1b" }, dark: { bg: "#1e1e1e", surface: "#2c2c2c", text: "#ececec", line: "#484848" } } });
   for (const b of document.querySelectorAll("button")) {
     b.addEventListener("click", () => { if (window.publikGate) window.publikGate.press(b.dataset.action); });
   }

@@ -8,6 +8,7 @@ import { useChat } from '@/lib/hooks/useChat';
 import SettingsButtonMobile from './Settings/SettingsButtonMobile';
 import { Block } from '@/lib/types';
 import Loader from './ui/Loader';
+import BugButton from '@/components/BugButton';
 
 export interface BaseMessage {
   chatId: string;
@@ -39,7 +40,8 @@ const ChatWindow = () => {
   if (hasError) {
     return (
       <div className="relative">
-        <div className="absolute w-full flex flex-row items-center justify-end mr-5 mt-5">
+        <div className="absolute w-full flex flex-row items-center justify-end mr-5 mt-5 gap-3">
+          <BugButton page="chat" />
           <SettingsButtonMobile />
         </div>
         <div className="flex flex-col items-center justify-center min-h-screen">
@@ -53,7 +55,10 @@ const ChatWindow = () => {
 
   return isReady ? (
     notFound ? (
-      <NextError statusCode={404} />
+      <>
+        <BugButton page="not-found" floating />
+        <NextError statusCode={404} />
+      </>
     ) : (
       <div>
         {messages.length > 0 ? (
@@ -68,6 +73,7 @@ const ChatWindow = () => {
     )
   ) : (
     <div className="flex items-center justify-center min-h-screen w-full">
+      <BugButton page="loading" floating />
       <Loader />
     </div>
   );
