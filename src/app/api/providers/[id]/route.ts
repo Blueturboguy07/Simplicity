@@ -1,4 +1,5 @@
 import ModelRegistry from '@/lib/models/registry';
+import { BaseURLError } from '@/lib/models/baseURL';
 import { NextRequest } from 'next/server';
 import configManager from '@/lib/config';
 import { ConfigModelProvider } from '@/lib/config/types';
@@ -101,6 +102,9 @@ export const PATCH = async (
       },
     );
   } catch (err: any) {
+    if (err instanceof BaseURLError) {
+      return Response.json({ message: err.message }, { status: 400 });
+    }
     console.error('An error occurred while updating provider', err.message);
     return Response.json(
       {

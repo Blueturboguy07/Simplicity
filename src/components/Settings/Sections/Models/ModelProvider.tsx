@@ -82,7 +82,11 @@ const ModelProvider = ({
       });
 
       if (!res.ok) {
-        throw new Error('Failed to update provider');
+        const body = await res.json().catch(() => null);
+        toast.error(
+          res.status === 400 ? body?.message : 'Failed to save connection.',
+        );
+        return;
       }
 
       const data: ConfigModelProvider = (await res.json()).provider;

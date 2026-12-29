@@ -4,6 +4,7 @@ import { getConfiguredModelProviders } from '../config/serverRegistry';
 import { providers } from './providers';
 import { MinimalProvider, ModelList } from './types';
 import configManager from '../config';
+import { checkBaseURL } from './baseURL';
 
 class ModelRegistry {
   activeProviders: (ConfigModelProvider & {
@@ -105,6 +106,8 @@ class ModelRegistry {
     const provider = providers[type];
     if (!provider) throw new Error('Invalid provider type');
 
+    checkBaseURL(config.baseURL);
+
     const newProvider = configManager.addModelProvider(type, name, config);
 
     const instance = createProviderInstance(
@@ -160,6 +163,8 @@ class ModelRegistry {
     name: string,
     config: any,
   ): Promise<ConfigModelProvider> {
+    checkBaseURL(config.baseURL);
+
     const updated = await configManager.updateModelProvider(
       providerId,
       name,

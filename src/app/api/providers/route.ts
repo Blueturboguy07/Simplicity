@@ -1,4 +1,5 @@
 import ModelRegistry from '@/lib/models/registry';
+import { BaseURLError } from '@/lib/models/baseURL';
 import { NextRequest } from 'next/server';
 import { maskProviderConfig } from '@/lib/config/secrets';
 
@@ -63,6 +64,9 @@ export const POST = async (req: NextRequest) => {
       },
     );
   } catch (err) {
+    if (err instanceof BaseURLError) {
+      return Response.json({ message: err.message }, { status: 400 });
+    }
     console.error('An error occurred while creating provider', err);
     return Response.json(
       {
