@@ -117,7 +117,8 @@ class OllamaProvider extends BaseModelProvider<OllamaConfig> {
       throw new Error('Invalid config provided. Base URL must be provided');
 
     return {
-      baseURL: String(raw.baseURL),
+      /* a slash at the end would give "//api/...", which is not found */
+      baseURL: String(raw.baseURL).trim().replace(/\/+$/, ''),
     };
   }
 

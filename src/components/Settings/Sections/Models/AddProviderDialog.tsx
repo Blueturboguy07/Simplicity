@@ -97,7 +97,11 @@ const AddProvider = ({
       });
 
       if (!res.ok) {
-        throw new Error('Failed to add provider');
+        const body = await res.json().catch(() => null);
+        toast.error(
+          res.status === 400 ? body?.message : 'Failed to add connection.',
+        );
+        return;
       }
 
       const data: ConfigModelProvider = (await res.json()).provider;
@@ -105,12 +109,12 @@ const AddProvider = ({
       setProviders((prev) => [...prev, data]);
 
       toast.success('Connection added successfully.');
+      setOpen(false);
     } catch (error) {
       console.error('Error adding provider:', error);
       toast.error('Failed to add connection.');
     } finally {
       setLoading(false);
-      setOpen(false);
     }
   };
 
