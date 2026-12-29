@@ -20,6 +20,12 @@ describe('Report a Bug', () => {
     expect(read('electron-builder.cjs')).toContain('src/lib/publik/publik-report.js');
   });
 
+  it('has the onboarding step on the main page', () => {
+    expect(read('src/app/layout.tsx')).toContain('<FeedbackStep />');
+    expect(read('src/components/FeedbackStep.tsx')).toContain('PublikReport.step(');
+    expect(read('src/lib/publik/publik-report.js')).toContain('Found a bug? Have an idea?');
+  });
+
   it('can be released with another notary profile', () => {
     expect(read('scripts/publik-release.sh')).toContain('NOTARY_PROFILE="${NOTARY_PROFILE:-publik}"');
   });
