@@ -46,9 +46,10 @@ const ChatWindow = () => {
         </div>
         <div className="flex flex-col items-center justify-center min-h-screen">
           <p className="dark:text-white/70 text-black/70 text-sm text-center max-w-md px-4">
-            Simplicity could not load a model. Open Settings and check the
-            address (Base URL) of your model provider, for example
-            http://localhost:11434 for Ollama. Then reload the page.
+            Simplicity could not load a model. Check that your model provider,
+            for example Ollama, is running. Then open Settings and check its
+            address (Base URL): http://localhost:11434 for Ollama. After that,
+            reload the page.
           </p>
         </div>
       </div>

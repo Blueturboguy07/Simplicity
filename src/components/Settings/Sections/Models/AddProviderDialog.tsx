@@ -109,12 +109,12 @@ const AddProvider = ({
       setProviders((prev) => [...prev, data]);
 
       toast.success('Connection added successfully.');
+      setOpen(false);
     } catch (error) {
       console.error('Error adding provider:', error);
       toast.error('Failed to add connection.');
     } finally {
       setLoading(false);
-      setOpen(false);
     }
   };
 
