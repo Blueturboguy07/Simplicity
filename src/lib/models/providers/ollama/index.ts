@@ -29,6 +29,9 @@ const providerConfigFields: UIConfigField[] = [
 class OllamaProvider extends BaseModelProvider<OllamaConfig> {
   constructor(id: string, name: string, config: OllamaConfig) {
     super(id, name, config);
+    /* "http://localhost:11434/v1" is Ollama's OpenAI address; this provider
+       speaks Ollama's own API, one level up. */
+    this.config.baseURL = config.baseURL?.replace(/\/+(v1\/*)?$/, '');
   }
 
   async getDefaultModels(): Promise<ModelList> {
