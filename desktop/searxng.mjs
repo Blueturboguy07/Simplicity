@@ -137,9 +137,13 @@ async function resolvePythonURL() {
   return asset.browser_download_url;
 }
 
-/* macOS's own tar is always present even when a Finder-launched app gets a
-   minimal PATH; Windows 10+ ships bsdtar as tar.exe. */
-const tarBin = () => (isWin ? 'tar' : '/usr/bin/tar');
+/* The system's own tar, by its full path: a Finder-launched app gets a minimal
+   PATH, and on Windows another tar in the PATH (Git's GNU tar) reads "C:\..."
+   as a remote host. Windows 10+ ships bsdtar as System32\tar.exe. */
+export const tarBin = (platform = process.platform, env = process.env) =>
+  platform === 'win32'
+    ? path.win32.join(env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe')
+    : '/usr/bin/tar';
 
 function extract(tgz, into, excludes = []) {
   /* A previous failed attempt leaves a partial tree behind — start clean so

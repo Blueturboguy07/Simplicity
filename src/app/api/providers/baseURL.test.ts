@@ -93,4 +93,12 @@ describe('saving a provider address', () => {
       `${address}/`,
     );
   });
+
+  /* Ollama's own guides show the OpenAI address, which ends in /v1. */
+  it('works with an Ollama address that ends in /v1', async () => {
+    const res = await add(`${address}/v1/`);
+    expect(res.status).toBe(200);
+    const { provider } = await res.json();
+    expect(provider.chatModels.map((m: any) => m.key)).toEqual(['m']);
+  });
 });
