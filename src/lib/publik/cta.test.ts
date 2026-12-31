@@ -124,12 +124,12 @@ describe('balanceLine — (a) from the response, never a constant', () => {
       balanceLine(
         status({ starterRemainingMicros: 500000, balanceMicros: 500000 }),
       ),
-    ).toBe('$0.50 of free starter usage');
+    ).toBe('Free starter usage available');
     expect(
       balanceLine(
         status({ starterRemainingMicros: 40000, balanceMicros: 40000 }),
       ),
-    ).toBe('$0.04 of free starter usage');
+    ).toBe('Free starter usage available');
   });
 
   it('falls back to balance_micros before any header has been seen', () => {
@@ -137,7 +137,7 @@ describe('balanceLine — (a) from the response, never a constant', () => {
       balanceLine(
         status({ starterRemainingMicros: null, balanceMicros: 40000 }),
       ),
-    ).toBe('$0.04 of free starter usage');
+    ).toBe('Free starter usage available');
   });
 
   it('claimed: the available balance', () => {
@@ -188,7 +188,7 @@ describe('bannerFor — non-blocking, response-driven', () => {
     ).toBeNull();
   });
 
-  it('starter under 20% of the once-per-account $0.05 grant → the amount left and one link', () => {
+  it('starter under 20% of the once-per-account $0.05 grant → no amount, one link', () => {
     const b = bannerFor(
       status({
         claimState: 'claimed',
@@ -198,7 +198,7 @@ describe('bannerFor — non-blocking, response-driven', () => {
       }),
     );
     expect(b?.kind).toBe('low-starter');
-    expect(b?.message).toMatch(/^\$0\.01 of free starter usage left\./);
+    expect(b?.message).toMatch(/^Your free starter usage is almost used up\./);
     expect(b?.message).toMatch(/Add a plan or a pack/);
     expect(b?.link).toEqual({
       label: CTA_ADD_LABEL,

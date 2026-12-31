@@ -5,7 +5,6 @@ import { toast } from 'sonner';
 import type { PublikAction } from '@/lib/hooks/usePublikStatus';
 import { CTA_LATER_LABEL } from '@/lib/publik/cta';
 import {
-  formatMicros,
   PUBLIK_TERMS_URL,
   PublikStatus,
 } from '@/lib/publik/types';
@@ -63,26 +62,25 @@ export const Disclosure = ({ compact = false }: { compact?: boolean }) => (
   </div>
 );
 
-const weekLine = (s: PublikStatus) => {
-  if (s.week.usedMicros === null) return null;
-  const used = formatMicros(s.week.usedMicros);
-  if (s.week.budgetMicros === null) return `${used} used this week`;
-  return `This week ${used} of ${formatMicros(s.week.budgetMicros)}`;
+/* Use is a share of the plan, never an amount (owner, Dec 31 2026). The
+   same math as `used_percent` of GET /wallet; no plan, no line. */
+const planShare = ({ week }: PublikStatus) => {
+  if (week.usedMicros === null || !week.budgetMicros) return null;
+  const pct = Math.min(100, Math.round((week.usedMicros / week.budgetMicros) * 100));
+  return `${pct}% of your plan used`;
 };
 
-/* The secondary line under the balance: link state and the week's usage.
+/* The secondary line under the balance: link state and the plan share.
    The amount itself is BalanceLine (CONTRACT §12.1 (a)). */
 export const StatusLine = ({ status }: { status: PublikStatus }) => {
   if (!status.connected) return null;
-  const parts: string[] = [];
-  const week = weekLine(status);
-  if (week) parts.push(week);
+  const share = planShare(status);
   return (
     <p className="text-[10px] sm:text-xs text-black/50 dark:text-white/50 mt-0.5 tabular-nums">
       {status.claimState === 'claimed'
         ? 'Linked to your publik account'
         : 'Ready · this computer is not linked to an account yet'}
-      {parts.length > 0 && ` · ${parts.join(' · ')}`}
+      {share && ` · ${share}`}
     </p>
   );
 };
