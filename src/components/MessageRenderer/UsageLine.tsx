@@ -38,7 +38,8 @@ const FreeChip = ({ className }: { className?: string }) => (
 const UsageLine = ({ block }: { block: UsageBlock }) => {
   const [open, setOpen] = useState(false);
   const { totalCost, breakdown, free } = block.data;
-  /* "publik balance $x" after a turn that went through publik API: the
+  /* No dollar amount for a publik answer: the app does not know publik's
+     price. "publik balance $x" after a turn that went through publik API: the
      server-side cache is fed by the response headers; this only reads it.
      Fetched once per rendered usage line, never for a BYO-only turn. */
   const viaPublik = breakdown.some((e) => e.providerType === 'publik');
@@ -61,11 +62,18 @@ const UsageLine = ({ block }: { block: UsageBlock }) => {
         className="inline-flex items-center gap-1.5 text-xs text-black/50 dark:text-white/50 hover:text-black/70 dark:hover:text-white/70 transition-colors duration-200"
       >
         {free ? (
-          <FreeChip />
+          <>
+            <FreeChip />
+            <span>·</span>
+          </>
         ) : (
-          <span className="tabular-nums">~{formatCost(totalCost)}</span>
+          !viaPublik && (
+            <>
+              <span className="tabular-nums">~{formatCost(totalCost)}</span>
+              <span>·</span>
+            </>
+          )
         )}
-        <span>·</span>
         <span className="tabular-nums">{formatTokens(totalTokens)} tokens</span>
         {breakdown.length > 1 && (
           <>
@@ -108,7 +116,8 @@ const UsageLine = ({ block }: { block: UsageBlock }) => {
                 </span>
                 {entry.free ? (
                   <FreeChip />
-                ) : entry.cost == null ? (
+                ) : entry.providerType === 'publik' ? null : entry.cost ==
+                  null ? (
                   <span
                     className="text-black/30 dark:text-white/30"
                     title="No price data for this model"
@@ -123,12 +132,14 @@ const UsageLine = ({ block }: { block: UsageBlock }) => {
               </div>
             </div>
           ))}
-          <div className="flex items-center justify-between gap-3 px-3 py-2 text-xs font-medium">
-            <span className="text-black/60 dark:text-white/60">Total</span>
-            <span className="text-black dark:text-white tabular-nums">
-              {free ? 'Free' : formatCost(totalCost)}
-            </span>
-          </div>
+          {(free || !viaPublik) && (
+            <div className="flex items-center justify-between gap-3 px-3 py-2 text-xs font-medium">
+              <span className="text-black/60 dark:text-white/60">Total</span>
+              <span className="text-black dark:text-white tabular-nums">
+                {free ? 'Free' : formatCost(totalCost)}
+              </span>
+            </div>
+          )}
         </div>
       )}
     </div>

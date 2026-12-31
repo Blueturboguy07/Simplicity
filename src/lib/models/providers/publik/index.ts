@@ -18,8 +18,7 @@ import {
 /* publik API — a distinct provider type rather than the `openai` type with
    a swapped URL: OpenAIProvider.getDefaultModels() returns an empty list
    off api.openai.com, the picker needs its own label ("publik API"),
-   Settings renders the key read-only, and the price table must know the
-   charge is 50% of list. The LLM class is OpenAILLM verbatim — the wire
+   and Settings renders the key read-only. The LLM class is OpenAILLM verbatim — the wire
    shape is unchanged. */
 
 interface PublikConfig {

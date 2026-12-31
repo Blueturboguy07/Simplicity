@@ -126,13 +126,17 @@ describe('balanceLine — (a) from the response, never a constant', () => {
       ),
     ).toBe('$0.50 of free starter usage');
     expect(
-      balanceLine(status({ starterRemainingMicros: 40000, balanceMicros: 40000 })),
+      balanceLine(
+        status({ starterRemainingMicros: 40000, balanceMicros: 40000 }),
+      ),
     ).toBe('$0.04 of free starter usage');
   });
 
   it('falls back to balance_micros before any header has been seen', () => {
     expect(
-      balanceLine(status({ starterRemainingMicros: null, balanceMicros: 40000 })),
+      balanceLine(
+        status({ starterRemainingMicros: null, balanceMicros: 40000 }),
+      ),
     ).toBe('$0.04 of free starter usage');
   });
 
@@ -144,7 +148,9 @@ describe('balanceLine — (a) from the response, never a constant', () => {
 
   it('nothing known → nothing shown (never an invented amount)', () => {
     expect(
-      balanceLine(status({ starterRemainingMicros: null, balanceMicros: null })),
+      balanceLine(
+        status({ starterRemainingMicros: null, balanceMicros: null }),
+      ),
     ).toBeNull();
   });
 });
@@ -247,7 +253,9 @@ describe('bannerFor — non-blocking, response-driven', () => {
 
   it('no grant on record → no threshold, no banner', () => {
     expect(
-      bannerFor(status({ starterGrantMicros: null, starterRemainingMicros: 1 })),
+      bannerFor(
+        status({ starterGrantMicros: null, starterRemainingMicros: 1 }),
+      ),
     ).toBeNull();
   });
 });
@@ -255,7 +263,7 @@ describe('bannerFor — non-blocking, response-driven', () => {
 describe('the justification sentence', () => {
   it('is the one sentence, dollars not tokens, no unit called credits, no vendor', () => {
     expect(WHY_IT_COSTS).toBe(
-      "A provider charges for every request the app makes; publik pays that bill and passes it on at half the provider's list price. Nothing is charged behind your back — usage only draws from a plan or pack you choose to buy.",
+      'The AI costs money on each use. A publik plan covers it. Nothing is charged behind your back — usage only draws from a plan or pack you choose to buy.',
     );
     expect(WHY_IT_COSTS).not.toMatch(/\bcredits?\b/i);
     expect(WHY_IT_COSTS).not.toMatch(/token/i);

@@ -49,8 +49,7 @@ const providerInfo: Record<string, { free: boolean; blurb: string }> = {
   openai: { free: false, blurb: 'Paid key from platform.openai.com.' },
   publik: {
     free: false,
-    blurb:
-      "Priced per use at 50% of the model's published list price, from your publik balance.",
+    blurb: 'Uses your publik plan.',
   },
   openaicompatible: {
     free: false,
