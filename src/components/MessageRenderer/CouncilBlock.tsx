@@ -47,6 +47,14 @@ const StatusIcon = ({ status }: { status: CouncilMember['status'] }) => {
   }
 };
 
+/* No dollar amount for publik API: a person's publik use is never shown as
+   money (owner, Dec 31 2026). */
+const memberCost = (m: CouncilMember) => {
+  if (m.free) return 'Free';
+  if (m.providerType === 'publik' || m.cost == null) return '';
+  return formatCost(m.cost);
+};
+
 const MemberCard = ({ member }: { member: CouncilMember }) => {
   const [open, setOpen] = useState(false);
   const hasAnswer = member.answer.trim().length > 0;
@@ -75,7 +83,7 @@ const MemberCard = ({ member }: { member: CouncilMember }) => {
         <div className="flex items-center gap-2 shrink-0">
           {member.status === 'done' && (
             <span className="text-[11px] text-black/40 dark:text-white/40 tabular-nums">
-              {member.free ? 'Free' : member.cost != null ? formatCost(member.cost) : ''}
+              {memberCost(member)}
             </span>
           )}
           {hasAnswer && (open ? <ChevronUp size={12} /> : <ChevronDown size={12} />)}
@@ -117,6 +125,9 @@ const CouncilBlockRenderer = ({ block }: { block: CouncilBlockType }) => {
     chairStatus === 'pending' ||
     chairStatus === 'streaming';
 
+  /* The estimate is one total, so one publik member hides it. */
+  const viaPublik = members.some((m) => m.providerType === 'publik');
+
   return (
     <div className="rounded-lg bg-light-secondary dark:bg-dark-secondary border border-light-200 dark:border-dark-200 p-3 space-y-3">
       <div className="flex items-center justify-between gap-2">
@@ -127,7 +138,7 @@ const CouncilBlockRenderer = ({ block }: { block: CouncilBlockType }) => {
           </span>
         </div>
 
-        {stillRunning && costEstimate && (
+        {stillRunning && costEstimate && (costEstimate.free || !viaPublik) && (
           <span className="text-[11px] text-black/40 dark:text-white/40 tabular-nums">
             {costEstimate.free
               ? 'Free'

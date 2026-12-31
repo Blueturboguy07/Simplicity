@@ -75,7 +75,7 @@ describe('PublikCard right after provisioning', () => {
     const html = render(
       afterMint({ starterRemainingMicros: 500000, balanceMicros: 500000 }),
     );
-    expect(html).toContain('$0.50 of free starter usage');
+    expect(html).toContain('Free starter usage available');
     expect(html).not.toContain('$0.00 · link this computer');
   });
 
@@ -142,6 +142,32 @@ describe('PublikCard right after provisioning', () => {
   });
 });
 
+describe('use is a share, never money (owner, Dec 31 2026)', () => {
+  const week = (usedMicros: number, budgetMicros: number | null) =>
+    unescape(
+      render(
+        afterMint({
+          claimState: 'claimed',
+          balanceMicros: 3120000,
+          week: { usedMicros, budgetMicros, resetsAt: null },
+        }),
+      ),
+    );
+
+  it('with a plan: the share used', () => {
+    const html = week(1200000, 4620000);
+    expect(html).toContain('26% of your plan used');
+    expect(html).not.toMatch(/\$1\.20|\$4\.62|this week/i);
+    expect(html).toContain('$3.12 of usage available'); // the balance stays
+  });
+
+  it('with no plan: nothing about use, and no empty separator', () => {
+    const html = week(680000, null);
+    expect(html).not.toMatch(/\$0\.68|used/);
+    expect(html).toContain('Linked to your publik account</p>');
+  });
+});
+
 describe('PublikBannerView', () => {
   it('renders the response message and exactly one link (top_up_url)', () => {
     const banner = bannerFor(
@@ -159,7 +185,7 @@ describe('PublikBannerView', () => {
     expect(html).toMatch(/href="https:\/\/publikhq\.com\/claim\/HK7F-2QWD"/);
   });
 
-  it('low starter: the amount left from the once-per-account $0.05, one link', () => {
+  it('low starter: no amount, one link', () => {
     const banner = bannerFor(
       afterMint({
         claimState: 'claimed',
@@ -169,7 +195,7 @@ describe('PublikBannerView', () => {
       }),
     )!;
     const html = unescape(renderToStaticMarkup(<PublikBannerView banner={banner} />));
-    expect(html).toContain('$0.01 of free starter usage left.');
+    expect(html).toContain('Your free starter usage is almost used up.');
     expect(html.match(/<a\s/g)).toHaveLength(1);
     expect(html).toContain('Add a plan or a pack');
   });

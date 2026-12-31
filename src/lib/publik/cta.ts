@@ -62,14 +62,9 @@ export const planCta = (
   return { label, href: claim ?? PUBLIK_ACCOUNT_URL };
 };
 
-/* The balance line, (a) in CONTRACT §12.1: "<amount> of free starter usage"
-   from the mint response, then live from the headers. An unlinked install
-   mints at a zero balance (publik API policy, founder 2026-09-28): the
-   amount here is always the server's, so a zero balance says only what to
-   do about it, never a specific figure and never a made-up amount — never
-   "of free starter usage" for a balance of zero. The once-per-account
-   free-use figure is static policy copy, named in the Disclosure, not a
-   balance; it is never hardcoded in this file. */
+/* The balance line, (a) in CONTRACT §12.1, live from the headers. A balance
+   (money the person bought, or zero) is said as the server has it. Free
+   starter use is not bought, so it has no amount (owner, Dec 31 2026). */
 export const balanceLine = (
   status: Pick<
     PublikStatus,
@@ -83,7 +78,7 @@ export const balanceLine = (
     if (starter <= 0) {
       return `${formatMicros(starter)} · link this computer for free use`;
     }
-    return `${formatMicros(starter)} of free starter usage`;
+    return 'Free starter usage available';
   }
   if (status.balanceMicros === null) return null;
   return `${formatMicros(status.balanceMicros)} of usage available`;
@@ -152,7 +147,7 @@ export const bannerFor = (
       : 'Link this computer and pick a plan at the link below, or use your own key in Settings.';
   return {
     kind: 'low-starter',
-    message: `${formatMicros(remaining)} of free starter usage left. ${next}`,
+    message: `Your free starter usage is almost used up. ${next}`,
     link: topUpCta(status),
   };
 };
