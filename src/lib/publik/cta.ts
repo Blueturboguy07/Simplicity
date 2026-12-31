@@ -10,11 +10,9 @@ import { formatMicros, PUBLIK_ACCOUNT_URL, PublikStatus } from './types';
  * from the server (starter_micros / x-publik-starter-remaining) — never a
  * constant in this file. */
 
-/* The one-sentence justification. Sentences from the site's
-   lib/publik-api/why-it-costs.ts, so the argument here is the argument on
-   the dashboard, the claim page and the 402 body. */
+/* The one justification. No rate and no amount (owner, Dec 31 2026). */
 export const WHY_IT_COSTS =
-  "A provider charges for every request the app makes; publik pays that bill and passes it on at half the provider's list price. Nothing is charged behind your back — usage only draws from a plan or pack you choose to buy.";
+  'The AI costs money on each use. A publik plan covers it. Nothing is charged behind your back — usage only draws from a plan or pack you choose to buy.';
 
 export const CTA_LINK_LABEL = 'Link this computer & pick a plan';
 export const CTA_PICK_LABEL = 'Pick a plan';

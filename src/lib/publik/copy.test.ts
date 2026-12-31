@@ -6,8 +6,8 @@ import path from 'node:path';
    copy-guard): everywhere a user can read it the provider is "publik API";
    the strings "OpenAI API access", "ChatGPT credits", "credits" as a unit
    and any per-token dollar figure are forbidden; money is dollars, never
-   tokens; and (R25 S17) no placeholder hourly cost — the disclosure states
-   the rate and the "under $2 a month" line only. Scoped to this patch's
+   tokens; no placeholder hourly cost; and no rate and no monthly figure
+   (owner, Dec 31 2026): a publik plan covers the cost. Scoped to this patch's
    user-facing files, comments included, so nobody can sneak it back in a
    string literal built at runtime. */
 
@@ -75,12 +75,20 @@ describe('publik copy rule', () => {
     },
   );
 
-  it('the disclosure states the rate and the monthly line, and links the terms', () => {
+  it.each([...files, 'README.md'])(
+    '%s names no rate and no monthly figure',
+    (f) => {
+      expect(read(f)).not.toMatch(
+        /50 ?% of|list(\s+)price|half the|\bat cost\b|under \$\d|spend under/i,
+      );
+    },
+  );
+
+  it('the disclosure says that a plan covers the cost, and links the terms', () => {
     const card = read('src/components/Setup/PublikCard.tsx');
     expect(card).toMatch(
-      /50% of the model(&apos;|')s published\s+list\s+price/,
+      /The AI costs money on each use\. A publik plan covers it\./,
     );
-    expect(card).toMatch(/Most\s+people spend under \$2 a month/);
     expect(card).toMatch(/never trains on them/);
     expect(card).toMatch(/Use my own key instead/);
     expect(card).toMatch(/Continue with publik API/);
@@ -102,8 +110,8 @@ describe('publik copy rule', () => {
 
   it('the plan CTA (CONTRACT §12) carries the one justification and the exact labels', () => {
     const cta = read('src/lib/publik/cta.ts');
-    expect(cta).toMatch(/A provider charges for every request the app makes/);
-    expect(cta).toMatch(/passes it on at half the provider's list price/);
+    expect(cta).toMatch(/The AI costs money on each use/);
+    expect(cta).toMatch(/A publik plan covers it\./);
     expect(cta).toMatch(/Nothing is charged behind your back/);
     expect(cta).toMatch(/CTA_LINK_LABEL = 'Link this computer & pick a plan'/);
     expect(cta).toMatch(/CTA_PICK_LABEL = 'Pick a plan'/);

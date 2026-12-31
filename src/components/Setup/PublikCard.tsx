@@ -9,7 +9,11 @@ import {
   PUBLIK_TERMS_URL,
   PublikStatus,
 } from '@/lib/publik/types';
-import { BalanceLine, PlanCtaLink, WhyItCosts } from '@/components/Publik/PlanCta';
+import {
+  BalanceLine,
+  PlanCtaLink,
+  WhyItCosts,
+} from '@/components/Publik/PlanCta';
 
 /* The packaged build's first-run card. Three faces, one component:
  *   pending      — the disclosure (cost + where prompts go) and the two
@@ -23,10 +27,9 @@ import { BalanceLine, PlanCtaLink, WhyItCosts } from '@/components/Publik/PlanCt
  *   failed /     — unreachable, or this computer was removed from the
  *   disconnected   account; Retry / Reconnect, and always "use my own key"
  *
- * Copy rules (CONTRACT §1): "publik API" only; the rate and the R21
- * "most people spend under $2 a month" line, no hourly figure; dollars,
- * never tokens; the balance comes from the server, never a constant (the
- * disclosure's once-per-account $0.05 on link is policy copy, not a balance).
+ * Copy rules (CONTRACT §1): "publik API" only; no rate, no monthly or hourly
+ * figure (owner, Dec 31 2026); the balance comes from the server, never a
+ * constant.
  */
 
 /* Shown to every install once, before anything is sent. */
@@ -45,11 +48,7 @@ export const Disclosure = ({ compact = false }: { compact?: boolean }) => (
       <span className="font-medium text-black/80 dark:text-white/80">
         Cost.
       </span>{' '}
-      Every request is priced per use at 50% of the model&apos;s published list
-      price, from your publik balance. Your balance starts at $0.00; linking
-      your publik account gives you $0.05 of free use, once. Most
-      people spend under $2 a month. You can see every charge under each
-      answer and at publikhq.com.
+      The AI costs money on each use. A publik plan covers it.
     </p>
     <p>
       <span className="font-medium text-black/80 dark:text-white/80">

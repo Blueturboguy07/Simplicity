@@ -19,7 +19,7 @@
 
 The first run downloads the local search engine (~150 MB on macOS, ~1.4 GB on Windows — Windows' official Ollama package bundles CUDA and Vulkan support the macOS one doesn't need). If you want free local AI models, the setup screen installs [Ollama](https://ollama.com) for you with one click, on macOS or Windows — or plug in an API key (OpenAI, Anthropic, Google, Groq, xAI) or connect your existing Claude subscription for free frontier-model answers.
 
-**Packaged builds (the DMG / EXE from Releases) open with Sign in with publik.** The app shows a small sign-in window before the main window. Sign in on publikhq.com. Then pick one: **Get a plan**, **Connect your plan** or **Use my own key**. With a plan, every request is priced per use at 50% of the model's published list price from your publik balance (most people spend under $2 a month). Your questions go through publik's servers to a shared model account. The setup screen shows this disclosure before the first request. **Use my own key** keeps every provider above. You can remove the publik connection from Settings → Models at any time. Builds from source and Docker have no publik token and behave as before.
+**Packaged builds (the DMG / EXE from Releases) open with Sign in with publik.** The app shows a small sign-in window before the main window. Sign in on publikhq.com. Then pick one: **Get a plan**, **Connect your plan** or **Use my own key**. The AI costs money on each use. A publik plan covers it. Your questions go through publik's servers to a shared model account. The setup screen shows this disclosure before the first request. **Use my own key** keeps every provider above. You can remove the publik connection from Settings → Models at any time. Builds from source and Docker have no publik token and behave as before.
 
 ### Usage counts
 
@@ -47,7 +47,7 @@ This is an early beta — a starting point. The core loop (search → sources �
 - **Behind-the-scenes transparency** — watch the exact search queries, every source found, and each research step as it happens.
 - **Deep research** — a capped multi-round research loop that scrapes and reads pages, then writes a long-form sectioned report.
 - **Model council** — up to 3 models from different vendors answer the same question in parallel from the same sources; a chair model compares them and calls out where they agree and disagree.
-- **Price per query** — every answer shows exactly what it cost you ("$0.0042 · 12.4k tokens", per-model breakdown). Local models and Claude-subscription answers show **Free**.
+- **Price per query** — with your own key, every answer shows what it cost you ("$0.0042 · 12.4k tokens", per-model breakdown). Local models and Claude-subscription answers show **Free**.
 - **Your models, your choice** — pick per message: local Ollama (free), your Claude plan (free), or GPT-5.1 / Gemini 2.5 Pro / Claude Opus 4.8 / Grok on your keys. Nothing is locked.
 - **Incognito threads** — flip the lock and the thread is never written to disk.
 - **Export** — Markdown, PDF, or CSV of any answer.
