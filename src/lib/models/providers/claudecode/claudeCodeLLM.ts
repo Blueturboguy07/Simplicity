@@ -91,7 +91,7 @@ const spawnSpec = (binary: string): { command: string; prefix: string[] } => {
   return { command: binary, prefix: [] };
 };
 
-const spawnClaude = (binary: string, args: string[]) => {
+export const spawnClaude = (binary: string, args: string[]) => {
   const { command, prefix } = spawnSpec(binary);
   return spawn(command, [...prefix, ...args], {
     env: process.env,

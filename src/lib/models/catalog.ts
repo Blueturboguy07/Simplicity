@@ -21,6 +21,9 @@ export type CatalogCandidate = {
   key: string;
   /* No per-query cost to the user (local model or subscription plan). */
   free?: boolean;
+  /* `key` is an alias whose model changes over time, so the row takes the
+     provider's own name for it instead of the fixed name below. */
+  alias?: boolean;
 };
 
 export type CatalogRow = {
@@ -97,7 +100,7 @@ export const CATALOG_ROWS: CatalogRow[] = [
     name: 'Claude Sonnet 5',
     icon: 'claudecode',
     candidates: [
-      { providerType: 'claudecode', key: 'sonnet', free: true },
+      { providerType: 'claudecode', key: 'sonnet', free: true, alias: true },
       { providerType: 'anthropic', key: 'claude-sonnet-5' },
     ],
   },
@@ -106,8 +109,16 @@ export const CATALOG_ROWS: CatalogRow[] = [
     name: 'Claude Opus 4.8',
     icon: 'claudecode',
     candidates: [
-      { providerType: 'claudecode', key: 'opus', free: true },
+      { providerType: 'claudecode', key: 'opus', free: true, alias: true },
       { providerType: 'anthropic', key: 'claude-opus-4-8' },
+    ],
+  },
+  {
+    id: 'claude-haiku',
+    name: 'Claude Haiku',
+    icon: 'claudecode',
+    candidates: [
+      { providerType: 'claudecode', key: 'haiku', free: true, alias: true },
     ],
   },
   {
@@ -159,8 +170,11 @@ export const resolveRow = (
         p.chatModels.some((m) => m.key === candidate.key),
     );
     if (provider) {
+      const served = candidate.alias
+        ? provider.chatModels.find((m) => m.key === candidate.key)?.name
+        : undefined;
       return {
-        row,
+        row: served ? { ...row, name: served } : row,
         providerId: provider.id,
         key: candidate.key,
         free: candidate.free ?? false,
