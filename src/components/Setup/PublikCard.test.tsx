@@ -158,7 +158,7 @@ describe('use is a share, never money (owner, Dec 31 2026)', () => {
     const html = week(1200000, 4620000);
     expect(html).toContain('26% of your plan used');
     expect(html).not.toMatch(/\$1\.20|\$4\.62|this week/i);
-    expect(html).toContain('$3.12 of usage available'); // the balance stays
+    expect(html).not.toContain('$3.12'); // with a plan, no balance
   });
 
   it('with no plan: nothing about use, and no empty separator', () => {

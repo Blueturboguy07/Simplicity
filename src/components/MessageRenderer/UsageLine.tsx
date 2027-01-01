@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import ProviderLogo from '../ui/ProviderLogo';
 import { usePublikStatus } from '@/lib/hooks/usePublikStatus';
 import { formatMicros } from '@/lib/publik/types';
+import { planWords } from '@/lib/publik/cta';
 
 /* Never renders raw floats like $0.00417382 — 2 sig figs above a cent,
    nearest tenth-of-a-cent below it. */
@@ -44,8 +45,14 @@ const UsageLine = ({ block }: { block: UsageBlock }) => {
      Fetched once per rendered usage line, never for a BYO-only turn. */
   const viaPublik = breakdown.some((e) => e.providerType === 'publik');
   const { status: publik } = usePublikStatus([viaPublik ? block.id : null]);
+  /* With a plan the share; with none the money that was bought. */
   const publikBalance =
-    viaPublik && publik?.balanceMicros != null ? publik.balanceMicros : null;
+    viaPublik && publik
+      ? (planWords(publik) ??
+        (publik.balanceMicros != null
+          ? `publik balance ${formatMicros(publik.balanceMicros)}`
+          : null))
+      : null;
 
   if (breakdown.length === 0) return null;
 
@@ -84,9 +91,7 @@ const UsageLine = ({ block }: { block: UsageBlock }) => {
         {publikBalance !== null && (
           <>
             <span>·</span>
-            <span className="tabular-nums">
-              publik balance {formatMicros(publikBalance)}
-            </span>
+            <span className="tabular-nums">{publikBalance}</span>
           </>
         )}
         {open ? <ChevronUp size={12} /> : <ChevronDown size={12} />}

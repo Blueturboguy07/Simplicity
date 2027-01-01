@@ -50,6 +50,8 @@ export async function getPublikStatus(
     claimState,
     balanceMicros: snap.balanceMicros ?? state?.starterMicros ?? null,
     starterRemainingMicros: snap.starterRemainingMicros,
+    onPlan: snap.onPlan,
+    extraCredit: snap.extraCredit,
     starterGrantMicros: state?.starterMicros ?? null,
     creditError: snap.creditError,
     ctaSeen: Boolean(state?.ctaSeenAt),
