@@ -41,7 +41,7 @@ const getCurrentStepLabel = (step: ResearchBlockSubStep): string => {
     case 'reading':
       return 'Reading sources';
     case 'upload_searching':
-      return 'Searching your files';
+      return 'Reading your files';
     case 'upload_search_results':
       return 'Reading your files';
     default:
@@ -79,9 +79,11 @@ const getStepLabel = (step: ResearchBlockSubStep): string => {
     case 'reading':
       return 'Reading';
     case 'upload_searching':
-      return 'Searching your files';
+      return 'Reading your files';
     case 'upload_search_results':
-      return `Found ${step.results.length} ${pluralize(step.results.length, 'passage')}`;
+      return `Read ${step.results.length} ${pluralize(step.results.length, 'file')}${
+        step.results.some((r) => r.metadata?.partial) ? ', in part' : ''
+      }`;
     default:
       return 'Researching';
   }

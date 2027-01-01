@@ -32,7 +32,7 @@ For a high level flow, see [WORKING.md](WORKING.md). For deeper implementation d
 
 6. **Embedding Models**
 
-   - Used for semantic search over user uploaded files.
+   - Used to rank web results, and to choose the most relevant parts of an uploaded file that is too long to include whole.
 
 7. **Storage**
    - Chats and messages are stored so conversations can be reloaded.

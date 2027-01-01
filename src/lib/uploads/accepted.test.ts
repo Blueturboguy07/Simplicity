@@ -16,14 +16,14 @@ import {
 
 describe('one list drives the dialog filter and the menu label', () => {
   it('the dialog filter lists every accepted extension and nothing else', () => {
-    expect(uploadAccept).toBe('.pdf,.docx,.txt');
+    expect(uploadAccept).toBe('.pdf,.docx,.md,.csv,.txt');
     expect(uploadAccept.split(',')).toEqual(
       acceptedUploads.map((t) => `.${t.ext}`),
     );
   });
 
   it('the menu label names every accepted type and does not promise images', () => {
-    expect(uploadMenuLabel).toBe('Upload a PDF, DOCX or TXT');
+    expect(uploadMenuLabel).toBe('Upload a PDF, DOCX, MD, CSV or TXT');
     for (const t of acceptedUploads) {
       expect(uploadMenuLabel).toContain(t.label);
     }
@@ -32,7 +32,7 @@ describe('one list drives the dialog filter and the menu label', () => {
 });
 
 describe('resolveUploadType', () => {
-  it('reads the three accepted types by extension, whatever the OS says', () => {
+  it('reads the accepted types by extension, whatever the OS says', () => {
     expect(resolveUploadType({ name: 'notes.txt', type: 'text/plain' })?.ext).toBe('txt');
     expect(resolveUploadType({ name: 'notes.pdf', type: 'application/pdf' })?.ext).toBe('pdf');
     /* Windows with no Office: '' or application/octet-stream for .docx */
@@ -52,7 +52,7 @@ describe('resolveUploadType', () => {
   it('rejects images and every other type', () => {
     expect(resolveUploadType({ name: 'pic.png', type: 'image/png' })).toBeNull();
     expect(resolveUploadType({ name: 'photo.jpg', type: '' })).toBeNull();
-    expect(resolveUploadType({ name: 'data.csv', type: 'text/csv' })).toBeNull();
+    expect(resolveUploadType({ name: 'data.zip', type: 'application/zip' })).toBeNull();
     expect(resolveUploadType({ name: 'README', type: '' })).toBeNull();
     expect(resolveUploadType({ name: 'blob', type: 'application/octet-stream' })).toBeNull();
   });
@@ -61,17 +61,17 @@ describe('resolveUploadType', () => {
 describe('rejectUnsupportedUpload — the toast and the 415 body', () => {
   it('says images are not supported yet, names the file and the accepted types', () => {
     expect(rejectUnsupportedUpload([{ name: 'pic.png', type: 'image/png' }])).toBe(
-      'pic.png: images are not supported yet. Upload a PDF, DOCX or TXT.',
+      'pic.png: images are not supported yet. Upload a PDF, DOCX, MD, CSV or TXT.',
     );
     /* by extension when the OS sent no type */
     expect(unsupportedUploadMessage({ name: 'shot.JPG', type: '' })).toBe(
-      'shot.JPG: images are not supported yet. Upload a PDF, DOCX or TXT.',
+      'shot.JPG: images are not supported yet. Upload a PDF, DOCX, MD, CSV or TXT.',
     );
   });
 
   it('names a non-image file that cannot be read', () => {
-    expect(rejectUnsupportedUpload([{ name: 'data.csv', type: 'text/csv' }])).toBe(
-      'data.csv is not supported. Upload a PDF, DOCX or TXT.',
+    expect(rejectUnsupportedUpload([{ name: 'data.zip', type: 'application/zip' }])).toBe(
+      'data.zip is not supported. Upload a PDF, DOCX, MD, CSV or TXT.',
     );
   });
 
@@ -86,9 +86,9 @@ describe('rejectUnsupportedUpload — the toast and the 415 body', () => {
       rejectUnsupportedUpload([
         { name: 'notes.txt', type: 'text/plain' },
         { name: 'pic.png', type: 'image/png' },
-        { name: 'data.csv', type: 'text/csv' },
+        { name: 'data.zip', type: 'application/zip' },
       ]),
-    ).toBe('pic.png: images are not supported yet. Upload a PDF, DOCX or TXT.');
+    ).toBe('pic.png: images are not supported yet. Upload a PDF, DOCX, MD, CSV or TXT.');
   });
 
   it('UnsupportedUploadError carries 415', () => {

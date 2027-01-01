@@ -43,6 +43,17 @@ vi.mock('@/lib/db', () => {
   };
 });
 
+/* Attached files: the real reading is tested in uploads/attached.test.ts. */
+const LONG_FILE = 'FILE-START ' + 'x '.repeat(6000) + 'FILE-END';
+vi.mock('@/lib/uploads/attached', async (original) => ({
+  ...(await original<typeof import('@/lib/uploads/attached')>()),
+  readAttachedFiles: async ({ fileIds }: { fileIds: string[] }) =>
+    fileIds.map((id) => ({
+      content: LONG_FILE,
+      metadata: { attached: true, title: `${id}.md`, url: `file_id://${id}` },
+    })),
+}));
+
 import CouncilAgent from './index';
 import SessionManager from '@/lib/session';
 import BaseLLM from '@/lib/models/base/llm';
@@ -161,6 +172,31 @@ const nextIds = () => {
 
 beforeEach(() => {
   dbRows.clear();
+});
+
+describe('CouncilAgent and attached files', () => {
+  it('gives every member the whole attached file', async () => {
+    const seen: string[] = [];
+    class Reader extends FakeMemberLLM {
+      async *streamText(input?: any): AsyncGenerator<any> {
+        seen.push(input.messages[0].content);
+        yield* super.streamText();
+      }
+    }
+    const session = SessionManager.createSession();
+    await new CouncilAgent().run(session, {
+      chatHistory: [],
+      followUp: 'check this',
+      ...nextIds(),
+      config: makeConfig(
+        [member('a', new Reader(['A'])), member('b', new Reader(['B']), 'gemini')],
+        new FakeChairLLM(['verdict']),
+        { fileIds: ['paper'], incognito: true },
+      ),
+    });
+    expect(seen).toHaveLength(2);
+    seen.forEach((s) => expect(s).toContain(LONG_FILE));
+  });
 });
 
 describe('CouncilAgent orchestration', () => {

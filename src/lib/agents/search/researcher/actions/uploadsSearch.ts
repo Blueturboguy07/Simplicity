@@ -1,6 +1,6 @@
 import z from 'zod';
 import { ResearchAction } from '../../types';
-import UploadStore from '@/lib/uploads/store';
+import { readAttachedFiles, sourcePreview } from '@/lib/uploads/attached';
 
 const schema = z.object({
   queries: z
@@ -49,38 +49,17 @@ const uploadsSearchAction: ResearchAction<typeof schema> = {
       ]);
     }
 
-    const uploadStore = new UploadStore({
-      embeddingModel: additionalConfig.embedding,
+    const results = await readAttachedFiles({
       fileIds: additionalConfig.fileIds,
+      queries: input.queries,
+      embedding: additionalConfig.embedding,
     });
-
-    const results = await uploadStore.query(input.queries, 10);
-
-    const seenIds = new Map<string, number>();
-
-    const filteredSearchResults = results
-      .map((result, index) => {
-        if (result.metadata.url && !seenIds.has(result.metadata.url)) {
-          seenIds.set(result.metadata.url, index);
-          return result;
-        } else if (result.metadata.url && seenIds.has(result.metadata.url)) {
-          const existingIndex = seenIds.get(result.metadata.url)!;
-          const existingResult = results[existingIndex];
-
-          existingResult.content += `\n\n${result.content}`;
-
-          return undefined;
-        }
-
-        return result;
-      })
-      .filter((r) => r !== undefined);
 
     if (researchBlock && researchBlock.type === 'research') {
       researchBlock.data.subSteps.push({
         id: crypto.randomUUID(),
         type: 'upload_search_results',
-        results: filteredSearchResults,
+        results: results.map(sourcePreview),
       });
 
       additionalConfig.session.updateBlock(additionalConfig.researchBlockId, [
@@ -94,7 +73,7 @@ const uploadsSearchAction: ResearchAction<typeof schema> = {
 
     return {
       type: 'search_results',
-      results: filteredSearchResults,
+      results,
     };
   },
 };

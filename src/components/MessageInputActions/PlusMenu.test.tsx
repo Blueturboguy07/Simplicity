@@ -4,7 +4,7 @@ import { uploadAccept, uploadMenuLabel } from '@/lib/uploads/accepted';
 
 /* The three attach entry points render the one accept list, and the "+"
    menu row says what that list accepts. v0.1.3 said "Upload files or
-   images" over accept=".pdf,.docx,.txt". */
+   images" over accept=".pdf,.docx,.md,.csv,.txt". */
 
 /* Headless UI's Popover is closed on the server; force it open so the menu
    rows render into the markup. */
@@ -45,12 +45,12 @@ describe('the "+" menu', () => {
 
   it('filters the file dialog to the accepted list', () => {
     expect(html).toContain(`accept="${uploadAccept}"`);
-    expect(html).toContain('accept=".pdf,.docx,.txt"');
+    expect(html).toContain('accept=".pdf,.docx,.md,.csv,.txt"');
   });
 
   it('says what is accepted and does not promise images', () => {
     expect(html).toContain(uploadMenuLabel);
-    expect(html).toContain('Upload a PDF, DOCX or TXT');
+    expect(html).toContain('Upload a PDF, DOCX, MD, CSV or TXT');
     expect(html).not.toContain('Upload files or images');
   });
 });

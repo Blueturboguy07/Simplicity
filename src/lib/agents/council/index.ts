@@ -1,7 +1,7 @@
 import SessionManager from '@/lib/session';
 import { classify } from '../search/classifier';
 import Researcher from '../search/researcher';
-import { CONTEXT_TOKEN_BUDGET, budgetChunks } from '../search/contextBudget';
+import { CONTEXT_TOKEN_BUDGET, budgetChunks, formatResult } from '../search/contextBudget';
 import { WidgetExecutor } from '../search/widgets';
 import { getWriterPrompt } from '@/lib/prompts/search/writer';
 import { getChairPrompt } from './prompts';
@@ -127,6 +127,13 @@ class CouncilAgent {
         classification,
         config: input.config,
       });
+    } else if (input.config.fileIds.length > 0) {
+      searchPromise = new Researcher().readFiles(session, {
+        chatHistory: input.chatHistory,
+        followUp: input.followUp,
+        classification,
+        config: input.config,
+      });
     }
 
     const [widgetOutputs, searchResults] = await Promise.all([
@@ -147,10 +154,7 @@ class CouncilAgent {
         searchResults.searchFindings,
         CONTEXT_TOKEN_BUDGET.search,
       )
-        .map(
-          (f, index) =>
-            `<result index=${index + 1} title=${f.metadata.title}>${f.content}</result>`,
-        )
+        .map(formatResult)
         .join('\n');
     }
 

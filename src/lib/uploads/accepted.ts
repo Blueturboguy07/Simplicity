@@ -7,6 +7,9 @@
 
    No fs, no node imports: the client bundle imports this file too. */
 
+/* No PPTX or XLSX: officeparser silently drops text from both (grouped shapes
+   and text boxes with an equation; the text cells of some workbooks), and the
+   result reads like a complete file. A PDF or a CSV export has everything. */
 export const acceptedUploads = [
   { ext: 'pdf', mime: 'application/pdf', label: 'PDF' },
   {
@@ -14,6 +17,8 @@ export const acceptedUploads = [
     mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     label: 'DOCX',
   },
+  { ext: 'md', mime: 'text/markdown', label: 'MD' },
+  { ext: 'csv', mime: 'text/csv', label: 'CSV' },
   { ext: 'txt', mime: 'text/plain', label: 'TXT' },
 ] as const;
 
@@ -82,6 +87,14 @@ export const rejectUnsupportedUpload = (files: UploadLike[]): string | null => {
   }
   return null;
 };
+
+/* A file of a type we read, with nothing in it to read: most often a scanned
+   PDF, whose pages are pictures. It used to "succeed" and the model then
+   answered as if it had seen the file. */
+export const unreadableUploadMessage = (file: { name: string }, ext: string) =>
+  ext === 'pdf'
+    ? `${file.name} has no readable text. It looks like a scan: run it through OCR first, then upload it again.`
+    : `${file.name} has no readable text.`;
 
 export class UnsupportedUploadError extends Error {
   readonly status = 415;

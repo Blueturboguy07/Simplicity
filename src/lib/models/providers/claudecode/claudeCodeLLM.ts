@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import z from 'zod';
 import { parse } from 'partial-json';
@@ -91,13 +92,26 @@ const spawnSpec = (binary: string): { command: string; prefix: string[] } => {
   return { command: binary, prefix: [] };
 };
 
-const spawnClaude = (binary: string, args: string[]) => {
+const spawnClaude = (
+  binary: string,
+  args: string[],
+  stdin = '',
+) => {
   const { command, prefix } = spawnSpec(binary);
-  return spawn(command, [...prefix, ...args], {
+  const proc = spawn(command, [...prefix, ...args], {
     env: process.env,
-    stdio: ['ignore', 'pipe', 'pipe'],
+    stdio: ['pipe', 'pipe', 'pipe'],
   });
+  /* A CLI that exits early closes the pipe; its exit code says why. */
+  proc.stdin.on('error', () => {});
+  proc.stdin.end(stdin);
+  return proc;
 };
+
+/* Windows refuses a command line over 32,767 characters (ENAMETOOLONG), and a
+   document in the context is often longer. Above this the prompt travels on
+   stdin and the system prompt in a file. */
+const MAX_ARG_CHARS = 20_000;
 
 /* Used whenever the caller supplies no system prompt of its own. It only has
    to displace Claude Code's agent persona — the actual task always arrives in
@@ -200,6 +214,45 @@ const splitMessages = (messages: Message[]) => {
   return { system: system.join('\n\n'), prompt: turns.join('\n\n') };
 };
 
+/* `args` is what ClaudeCodeLLM.args builds: '-p', the prompt, ... and a
+   '--system-prompt' with its value. */
+export const offloadLongArgs = (
+  args: string[],
+): { args: string[]; stdin: string; cleanup: () => void } => {
+  const total = args.reduce((sum, a) => sum + a.length + 3, 0);
+  if (total <= MAX_ARG_CHARS) return { args, stdin: '', cleanup: () => {} };
+
+  const out = [...args];
+  const [prompt] = out.splice(out.indexOf('-p') + 1, 1);
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'simplicity-claude-'));
+  const at = out.indexOf('--system-prompt');
+  if (at !== -1) {
+    const file = path.join(dir, 'system.txt');
+    fs.writeFileSync(file, out[at + 1], { mode: 0o600 });
+    out.splice(at, 2, '--system-prompt-file', file);
+  }
+
+  return {
+    args: out,
+    stdin: prompt,
+    /* It holds the user's document. A virus scanner can keep it open for a
+       moment; that must not turn a finished answer into an error. */
+    cleanup: () => {
+      try {
+        fs.rmSync(dir, {
+          recursive: true,
+          force: true,
+          maxRetries: 5,
+          retryDelay: 100,
+        });
+      } catch (err) {
+        console.error('Could not remove a temporary prompt file:', err);
+      }
+    },
+  };
+};
+
 class ClaudeCodeLLM extends BaseLLM<Config> {
   constructor(protected config: Config) {
     super(config);
@@ -245,8 +298,10 @@ class ClaudeCodeLLM extends BaseLLM<Config> {
     args: string[],
     onLine: (line: string) => void,
   ): Promise<{ code: number; stderr: string }> {
-    return new Promise((resolve, reject) => {
-      const proc = spawnClaude(this.config.binary, args);
+    const { args: shortArgs, stdin, cleanup } = offloadLongArgs(args);
+
+    return new Promise<{ code: number; stderr: string }>((resolve, reject) => {
+      const proc = spawnClaude(this.config.binary, shortArgs, stdin);
 
       let buf = '';
       let stderr = '';
@@ -267,7 +322,7 @@ class ClaudeCodeLLM extends BaseLLM<Config> {
         if (buf.trim()) onLine(buf);
         resolve({ code: code ?? 0, stderr });
       });
-    });
+    }).finally(cleanup);
   }
 
   /* The CLI's own `usage` report off the final `result` line/event:
