@@ -1,7 +1,7 @@
 {
   "name": "vane",
   "productName": "Simplicity",
-  "version": "1.12.17",
+  "version": "1.12.18",
   "license": "MIT",
   "author": "ItzCrazyKns",
   "main": "desktop/main.mjs",

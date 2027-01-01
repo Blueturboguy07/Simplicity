@@ -17,6 +17,8 @@ export type BalanceSnapshot = {
   claimUrl: string | null;
   addCreditUrl: string | null;
   topUpUrl: string | null;
+  onPlan: boolean;
+  extraCredit: boolean;
   /* The last 402 (message + its one link), cleared by the next metered
      response — the banner reads it, the chat route writes it. */
   creditError: { message: string; topUpUrl: string | null } | null;
@@ -35,6 +37,8 @@ const empty = (): BalanceSnapshot => ({
   claimUrl: null,
   addCreditUrl: null,
   topUpUrl: null,
+  onPlan: false,
+  extraCredit: false,
   creditError: null,
   servedModel: null,
   lastChargeMicros: null,
@@ -73,6 +77,8 @@ export class PublikBalanceCache {
     if (used !== null) this.snap.weekUsedMicros = used;
     const budget = headers.get('x-publik-week-budget');
     if (budget !== null) this.snap.weekBudgetMicros = int(budget);
+    /* Every plan has a budget: "none" means that the plan ended. */
+    if (budget === 'none') this.snap.onPlan = false;
     const resets = headers.get('x-publik-week-resets-at');
     if (resets) this.snap.weekResetsAt = resets;
 
@@ -98,6 +104,9 @@ export class PublikBalanceCache {
         typeof w.week.budget_micros === 'number' ? w.week.budget_micros : null;
       if (w.week.resets_at) this.snap.weekResetsAt = w.week.resets_at;
     }
+    if (w.plan) this.snap.onPlan = w.plan.kind === 'plan';
+    if (w.pack !== undefined)
+      this.snap.extraCredit = (w.pack?.remaining_micros ?? 0) > 0;
     if (w.claim_url !== undefined) this.snap.claimUrl = w.claim_url ?? null;
     if (w.add_credit_url !== undefined)
       this.snap.addCreditUrl = w.add_credit_url ?? null;

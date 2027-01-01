@@ -3,7 +3,7 @@ import { AlertCircle, Check, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import type { PublikAction } from '@/lib/hooks/usePublikStatus';
-import { CTA_LATER_LABEL } from '@/lib/publik/cta';
+import { CTA_LATER_LABEL, planWords } from '@/lib/publik/cta';
 import {
   PUBLIK_TERMS_URL,
   PublikStatus,
@@ -62,24 +62,18 @@ export const Disclosure = ({ compact = false }: { compact?: boolean }) => (
   </div>
 );
 
-/* Use is a share of the plan, never an amount (owner, Dec 31 2026). The
-   same math as `used_percent` of GET /wallet; no plan, no line. */
-const planShare = ({ week }: PublikStatus) => {
-  if (week.usedMicros === null || !week.budgetMicros) return null;
-  const pct = Math.min(100, Math.round((week.usedMicros / week.budgetMicros) * 100));
-  return `${pct}% of your plan used`;
-};
-
 /* The secondary line under the balance: link state and the plan share.
    The amount itself is BalanceLine (CONTRACT §12.1 (a)). */
 export const StatusLine = ({ status }: { status: PublikStatus }) => {
   if (!status.connected) return null;
-  const share = planShare(status);
+  const share = planWords(status);
   return (
     <p className="text-[10px] sm:text-xs text-black/50 dark:text-white/50 mt-0.5 tabular-nums">
       {status.claimState === 'claimed'
         ? 'Linked to your publik account'
-        : 'Ready · this computer is not linked to an account yet'}
+        : status.claimState === 'anonymous'
+          ? 'Ready · this computer is not linked to an account yet'
+          : 'Ready'}
       {share && ` · ${share}`}
     </p>
   );

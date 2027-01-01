@@ -62,15 +62,39 @@ export const planCta = (
   return { label, href: claim ?? PUBLIK_ACCOUNT_URL };
 };
 
+/* A plan is said as a share, never as an amount (owner, Dec 31 2026), and
+   bought extra credit has no amount either. Null with no plan. Only a plan
+   has a budget, and the headers can name it before GET /wallet was read. */
+export const planWords = ({
+  onPlan,
+  extraCredit,
+  week,
+}: Pick<PublikStatus, 'onPlan' | 'extraCredit' | 'week'>): string | null => {
+  const budget = week?.budgetMicros ?? 0;
+  if (!onPlan && budget <= 0) return null;
+  if (budget > 0 && week.usedMicros !== null) {
+    const pct = Math.min(100, Math.round((week.usedMicros / budget) * 100));
+    return `${pct}% of your plan used${extraCredit ? ', and you have extra credit' : ''}`;
+  }
+  return `Your publik plan is active${extraCredit ? ', and you have extra credit' : ''}`;
+};
+
 /* The balance line, (a) in CONTRACT §12.1, live from the headers. A balance
    (money the person bought, or zero) is said as the server has it. Free
    starter use is not bought, so it has no amount (owner, Dec 31 2026). */
 export const balanceLine = (
   status: Pick<
     PublikStatus,
-    'claimState' | 'balanceMicros' | 'starterRemainingMicros'
+    | 'claimState'
+    | 'balanceMicros'
+    | 'starterRemainingMicros'
+    | 'onPlan'
+    | 'extraCredit'
+    | 'week'
   >,
 ): string | null => {
+  /* With a plan there is no balance line: StatusLine says the share. */
+  if (planWords(status)) return null;
   const anonymous = status.claimState !== 'claimed';
   if (anonymous) {
     const starter = status.starterRemainingMicros ?? status.balanceMicros;

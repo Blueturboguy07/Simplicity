@@ -89,7 +89,14 @@ export type WalletResponse = {
   available_micros?: number;
   claim_state?: 'anonymous' | 'claimed';
   starter?: { remaining_micros?: number; expires_at?: string } | null;
-  plan?: { id?: string; label?: string; monthly_micros?: number } | null;
+  plan?: {
+    id?: string;
+    label?: string;
+    monthly_micros?: number;
+    kind?: string;
+  } | null;
+  /* Extra credit that was bought, on top of a plan. */
+  pack?: { remaining_micros?: number } | null;
   week?: {
     used_micros?: number;
     budget_micros?: number | null;
@@ -114,6 +121,9 @@ export type PublikStatus = {
   claimState: 'anonymous' | 'claimed' | null;
   balanceMicros: number | null;
   starterRemainingMicros: number | null;
+  /* From GET /wallet: the account has a plan, and bought credit on top. */
+  onPlan?: boolean;
+  extraCredit?: boolean;
   /* What the mint granted — the 20% banner threshold is measured against it. */
   starterGrantMicros: number | null;
   /* The last 402 this server saw, until a metered call succeeds again. */
