@@ -58,6 +58,17 @@ vi.mock('@/lib/db', () => {
   };
 });
 
+/* Attached files: the real reading is tested in uploads/attached.test.ts. */
+const LONG_FILE = 'FILE-START ' + 'x '.repeat(6000) + 'FILE-END';
+vi.mock('@/lib/uploads/attached', async (original) => ({
+  ...(await original<typeof import('@/lib/uploads/attached')>()),
+  readAttachedFiles: async ({ fileIds }: { fileIds: string[] }) =>
+    fileIds.map((id) => ({
+      content: LONG_FILE,
+      metadata: { attached: true, title: `${id}.md`, url: `file_id://${id}` },
+    })),
+}));
+
 import SearchAgent from './index';
 import SessionManager from '@/lib/session';
 import BaseLLM from '@/lib/models/base/llm';
@@ -144,6 +155,31 @@ beforeEach(() => {
   dbCalls.insert.mockClear();
   dbCalls.update.mockClear();
   dbCalls.delete.mockClear();
+});
+
+describe('SearchAgent and attached files', () => {
+  it('a turn that does not search still gives the writer the whole file, and the client a preview', async () => {
+    let system = '';
+    class Writer extends FakeLLM {
+      async *streamText(input?: any): AsyncGenerator<any> {
+        system = input.messages[0].content;
+        yield* super.streamText();
+      }
+    }
+    const session = SessionManager.createSession();
+    await new SearchAgent().searchAsync(session, {
+      chatHistory: [],
+      followUp: 'check this',
+      ...nextIds(),
+      config: makeConfig({ llm: new Writer(['ok']), fileIds: ['paper'], incognito: true }),
+    });
+
+    expect(system).toContain(LONG_FILE);
+    const sources = session.getAllBlocks().filter((b) => b.type === 'source') as any[];
+    expect(sources).toHaveLength(1);
+    expect(sources[0].data[0].metadata.title).toBe('paper.md');
+    expect(JSON.stringify(session.getAllBlocks()).length).toBeLessThan(5000);
+  });
 });
 
 describe('SearchAgent incognito guard', () => {

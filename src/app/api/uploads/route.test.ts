@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { jsPDF } from 'jspdf';
 
 /* POST /api/uploads end to end, with the real UploadManager writing into a
    throw-away DATA_DIR and a fake embedding model. Before this fix the PNG
@@ -70,7 +71,7 @@ describe('POST /api/uploads', () => {
 
     expect(res.status).toBe(415);
     expect(await res.json()).toEqual({
-      message: 'pic.png: images are not supported yet. Upload a PDF, DOCX or TXT.',
+      message: 'pic.png: images are not supported yet. Upload a PDF, DOCX, MD, CSV or TXT.',
     });
     expect(storedFiles().length).toBe(before);
     expect(embedText).not.toHaveBeenCalled();
@@ -91,6 +92,71 @@ describe('POST /api/uploads', () => {
     const chunks = UploadManager.getFileChunks(body.files[0].fileId);
     expect(chunks[0].content).toContain('PELICAN-7421');
     expect(embedText).toHaveBeenCalledTimes(1);
+  });
+
+  it('md -> 200, and the whole text is kept without the byte order mark', async () => {
+    const text = '# Title\n\n' + 'A line of notes. '.repeat(900);
+    const res = await post([new File(['\uFEFF' + text], 'notes.md', { type: '' })]);
+    expect(res.status).toBe(200);
+    const { files } = await res.json();
+    expect(UploadManager.getFileContent(files[0].fileId).text).toBe(text);
+  });
+
+  it('a file with nothing to read -> 415 that says so, and nothing stored', async () => {
+    const before = storedFiles().length;
+    const res = await post([new File([' \n\n '], 'empty.txt', { type: 'text/plain' })]);
+    expect(res.status).toBe(415);
+    expect((await res.json()).message).toBe('empty.txt has no readable text.');
+    expect(storedFiles().length).toBe(before);
+  });
+
+  it('one unreadable file in a selection -> 415, and the good ones are not stored either', async () => {
+    const before = storedFiles().length;
+    const res = await post([txt(), new File([' '], 'blank.md', { type: '' }), txt()]);
+    expect(res.status).toBe(415);
+    expect((await res.json()).message).toContain('blank.md');
+    expect(storedFiles().length).toBe(before);
+    expect(embedText).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['Windows-1252', Buffer.from('Caf\u00e9,\u00a33', 'latin1')],
+    ['UTF-16 LE', Buffer.from('\uFEFFCaf\u00e9,\u00a33', 'utf16le')],
+    ['UTF-8', Buffer.from('Caf\u00e9,\u00a33', 'utf8')],
+  ])('csv saved as %s keeps its accents and currency signs', async (_, bytes) => {
+    const res = await post([new File([new Uint8Array(bytes)], 'prices.csv', { type: '' })]);
+    expect(res.status).toBe(200);
+    const { files } = await res.json();
+    expect(UploadManager.getFileContent(files[0].fileId).text).toBe('Caf\u00e9,\u00a33');
+  });
+
+  const pdf = (pages: string[]) => {
+    const doc = new jsPDF();
+    pages.forEach((text, i) => {
+      if (i > 0) doc.addPage();
+      if (text) doc.text(text, 20, 20);
+      else doc.rect(20, 20, 50, 50);
+    });
+    return new File([doc.output('arraybuffer')], 'paper.pdf', { type: 'application/pdf' });
+  };
+
+  it('a PDF with no text on any page -> 415 that mentions a scan', async () => {
+    const before = storedFiles().length;
+    const res = await post([pdf(['', ''])]);
+    expect(res.status).toBe(415);
+    expect((await res.json()).message).toContain('looks like a scan');
+    expect(storedFiles().length).toBe(before);
+  });
+
+  it('a PDF with a typed cover over scanned pages -> 200, and the text names the missing pages', async () => {
+    const res = await post([pdf(['Exam paper 2024', '', 'Question two'])]);
+    expect(res.status).toBe(200);
+    const { files } = await res.json();
+    const { text } = UploadManager.getFileContent(files[0].fileId);
+    expect(text).toContain('Exam paper 2024');
+    expect(text).toContain('[Page 2 has no readable text.');
+    expect(text).toContain('Question two');
+    expect(text).not.toContain('Page 1 has');
   });
 
   it('txt with no MIME type (Windows) -> 200', async () => {

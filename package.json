@@ -39,6 +39,7 @@
     "js-tiktoken": "^1.0.21",
     "jsdom": "^29.0.1",
     "jspdf": "^4.2.1",
+    "jszip": "^3.7.1",
     "lightweight-charts": "^5.0.9",
     "lucide-react": "^0.556.0",
     "mammoth": "^1.9.1",

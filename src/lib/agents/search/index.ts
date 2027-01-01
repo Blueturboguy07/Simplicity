@@ -8,7 +8,7 @@ import db from '@/lib/db';
 import { messages } from '@/lib/db/schema';
 import { and, eq, gt } from 'drizzle-orm';
 import { TextBlock } from '@/lib/types';
-import { CONTEXT_TOKEN_BUDGET, budgetChunks } from './contextBudget';
+import { CONTEXT_TOKEN_BUDGET, budgetChunks, formatResult } from './contextBudget';
 import { getTokenCount } from '@/lib/utils/splitText';
 
 class SearchAgent {
@@ -103,6 +103,13 @@ class SearchAgent {
         classification: classification,
         config: input.config,
       });
+    } else if (input.config.fileIds.length > 0) {
+      searchPromise = new Researcher().readFiles(session, {
+        chatHistory: input.chatHistory,
+        followUp: input.followUp,
+        classification,
+        config: input.config,
+      });
     }
 
     const [widgetOutputs, searchResults] = await Promise.all([
@@ -126,10 +133,7 @@ class SearchAgent {
           input.config.searchMode === 'deepResearch' ? 'deepResearch' : 'search'
         ],
       )
-        .map(
-          (f, index) =>
-            `<result index=${index + 1} title=${f.metadata.title}>${f.content}</result>`,
-        )
+        .map(formatResult)
         .join('\n');
     }
 

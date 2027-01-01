@@ -113,7 +113,7 @@ Note "RESULT runtime=$Runtime txt=$($txt.code) pdf=$($pdf.code) png=$($png.code)
 if ($txt.code -ne 'HTTP 200') { throw "txt upload did not return 200: $($txt.code)" }
 if ($pdf.code -ne 'HTTP 200') { throw "pdf upload did not return 200: $($pdf.code)" }
 if ($png.code -ne 'HTTP 415') { throw "png upload did not return 415: $($png.code)" }
-$expected = 'pic.png: images are not supported yet. Upload a PDF, DOCX or TXT.'
+$expected = 'pic.png: images are not supported yet. Upload a PDF, DOCX, MD, CSV or TXT.'
 if (-not $png.body.Contains($expected)) { throw "png 415 body does not carry the expected message: $($png.body)" }
 if ($big.code -ne 'HTTP 200') { throw "long txt upload did not return 200: $($big.code)" }
 if (-not $alive) { throw 'server died during the long upload' }

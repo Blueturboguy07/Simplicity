@@ -10,6 +10,7 @@ import { planQueries, refineQueries } from './queryPlanner';
 import SessionManager from '@/lib/session';
 import { Chunk, ResearchBlock } from '@/lib/types';
 import { SearxngSearchOptions } from '@/lib/searxng';
+import { sourcePreview } from '@/lib/uploads/attached';
 
 /* Deterministic, code-driven research.
  *
@@ -44,6 +45,47 @@ const DEEP_RESEARCH_MAX_WALL_CLOCK_MS = 240_000;
 const DEEP_RESEARCH_MAX_RAW_CHUNKS = 60;
 
 class Researcher {
+  /* A turn that does not search the web (Writing mode, or a request the
+     classifier calls a writing task, like "summarise this") still has to read
+     what the user attached. It used to skip the files as well. */
+  async readFiles(
+    session: SessionManager,
+    input: ResearcherInput,
+  ): Promise<ResearcherOutput> {
+    const researchBlockId = crypto.randomUUID();
+    session.emitBlock({
+      id: researchBlockId,
+      type: 'research',
+      data: { subSteps: [] },
+    });
+
+    const output = await uploadsSearchAction.execute(
+      {
+        queries: [
+          input.classification.standaloneFollowUp || input.followUp,
+        ],
+      },
+      {
+        llm: input.config.llm,
+        embedding: input.config.embedding,
+        session,
+        researchBlockId,
+        fileIds: input.config.fileIds,
+        mode: input.config.mode,
+      },
+    );
+
+    const searchFindings =
+      output.type === 'search_results' ? output.results : [];
+    session.emitBlock({
+      id: crypto.randomUUID(),
+      type: 'source',
+      data: searchFindings.map(sourcePreview),
+    });
+
+    return { findings: [output], searchFindings };
+  }
+
   async research(
     session: SessionManager,
     input: ResearcherInput,
@@ -288,8 +330,8 @@ class Researcher {
       }
     }
 
-    /* Files attached to the chat are always searched — no model gate here
-       either. */
+    /* Files attached to the chat are always read — no model gate here
+       either. First in the list: see budgetChunks. */
     if (input.config.fileIds.length > 0 && !input.config.signal?.aborted) {
       try {
         const uploadResults = await uploadsSearchAction.execute(
@@ -303,9 +345,10 @@ class Researcher {
             mode,
           },
         );
-        actionOutput.push(uploadResults);
+        actionOutput.unshift(uploadResults);
       } catch (err) {
         console.error('Uploads search failed:', err);
+        emitReasoning('The attached files could not be read.');
       }
     }
 
@@ -368,7 +411,7 @@ class Researcher {
     session.emitBlock({
       id: crypto.randomUUID(),
       type: 'source',
-      data: filteredSearchResults,
+      data: filteredSearchResults.map(sourcePreview),
     });
 
     return {

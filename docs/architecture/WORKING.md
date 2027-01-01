@@ -40,7 +40,9 @@ Widgets are helpful context for the answer, but they are not part of what the mo
 
 If research is needed, we gather information in the background while widgets can run.
 
-Depending on configuration, research may include web lookup and searching user uploaded files.
+Depending on configuration, research may include web lookup.
+
+Files attached to the chat are read on every turn, even when no web search runs. They go in whole, up to about 20,000 tokens for all files together; a longer file is sent in part, and the model is told so. The accepted types are in `src/lib/uploads/accepted.ts`.
 
 ## Answer generation
 

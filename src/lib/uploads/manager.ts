@@ -2,13 +2,15 @@ import path from "path";
 import BaseEmbedding from "../models/base/embedding"
 import crypto from "crypto"
 import fs from 'fs';
-import { splitText } from "../utils/splitText";
+import JSZip from 'jszip';
+import { joinChunks, splitText } from "../utils/splitText";
 import { PDFParse } from 'pdf-parse';
 import { CanvasFactory } from 'pdf-parse/worker';
 import officeParser from 'officeparser'
 import {
     AcceptedMime,
     resolveUploadType,
+    unreadableUploadMessage,
     unsupportedUploadMessage,
     UnsupportedUploadError,
 } from './accepted';
@@ -32,6 +34,32 @@ type FileRes = {
     fileExtension: string;
     fileId: string;
 }
+
+export type FileContent = {
+    text: string;
+    chunks: { content: string; embedding: number[] }[];
+}
+
+const hasText = (text: string) => /[\p{L}\p{N}]/u.test(text);
+
+/* Excel saves "CSV" in the Windows code page and "Unicode Text" as UTF-16.
+   Read as UTF-8, the first loses every accent and currency sign and the
+   second is noise, and neither is an error. */
+export const decodeText = (buffer: Buffer): string => {
+    if (buffer[0] === 0xff && buffer[1] === 0xfe) return new TextDecoder('utf-16le').decode(buffer);
+    if (buffer[0] === 0xfe && buffer[1] === 0xff) return new TextDecoder('utf-16be').decode(buffer);
+    try {
+        return new TextDecoder('utf-8', { fatal: true }).decode(buffer);
+    } catch {
+        return new TextDecoder('windows-1252').decode(buffer);
+    }
+};
+
+const docxHasEquations = async (buffer: Buffer): Promise<boolean> => {
+    const zip = await JSZip.loadAsync(buffer);
+    const xml = await zip.file('word/document.xml')?.async('string');
+    return !!xml && xml.includes('<m:oMath');
+};
 
 class UploadManager {
     private embeddingModel: BaseEmbedding<any>;
@@ -79,6 +107,23 @@ class UploadManager {
         return recordedFiles.find(f => f.id === fileId) || null;
     }
 
+    /* The whole document and its chunks. Files uploaded before the text was
+       stored only have the chunks, which overlap. */
+    static getFileContent(fileId: string): FileContent {
+        const recordedFile = this.getFile(fileId);
+
+        if (!recordedFile) {
+            throw new Error(`File with ID ${fileId} not found`);
+        }
+
+        const data = JSON.parse(fs.readFileSync(recordedFile.contentPath, 'utf-8'));
+
+        return {
+            chunks: data.chunks,
+            text: data.text ?? joinChunks(data.chunks.map((c: { content: string }) => c.content)),
+        };
+    }
+
     static getFileChunks(fileId: string): { content: string; embedding: number[] }[] {
         try {
             const recordedFile = this.getFile(fileId);
@@ -96,98 +141,45 @@ class UploadManager {
         }
     }
 
-    private async extractContentAndEmbed(filePath: string, fileType: SupportedMimeType): Promise<string> {
-        switch (fileType) {
+    private async extractText(buffer: Buffer, mime: SupportedMimeType): Promise<string> {
+        switch (mime) {
             case 'text/plain':
-                const content = fs.readFileSync(filePath, 'utf-8');
+            case 'text/markdown':
+            case 'text/csv':
+                return decodeText(buffer);
+            case 'application/pdf': {
+                const parser = new PDFParse({ data: buffer, CanvasFactory })
 
-                const splittedText = splitText(content, 512, 128)
-                const embeddings = await this.embeddingModel.embedText(splittedText)
-
-                if (embeddings.length !== splittedText.length) {
-                    throw new Error('Embeddings and text chunks length mismatch');
+                try {
+                    const { pages } = await parser.getText();
+                    if (!pages.some((p) => hasText(p.text))) return '';
+                    /* A typed cover over scanned pages: say which pages are
+                       missing, or the model answers from the cover alone. */
+                    return pages
+                        .map((p) => hasText(p.text)
+                            ? p.text
+                            : `[Page ${p.num} has no readable text. It may be a picture or a scan.]`)
+                        .join('\n\n');
+                } finally {
+                    await parser.destroy();
                 }
-
-                const contentPath = filePath.split('.').slice(0, -1).join('.') + '.content.json';
-
-                const data = {
-                    chunks: splittedText.map((text, i) => {
-                        return {
-                            content: text,
-                            embedding: embeddings[i],
-                        }
-                    })
-                }
-
-                fs.writeFileSync(contentPath, JSON.stringify(data, null, 2));
-
-                return contentPath;
-            case 'application/pdf':
-                const pdfBuffer = fs.readFileSync(filePath);
-
-                const parser = new PDFParse({
-                    data: pdfBuffer,
-                    CanvasFactory
-                })
-
-                const pdfText = await parser.getText().then(res => res.text)
-
-                const pdfSplittedText = splitText(pdfText, 512, 128)
-                const pdfEmbeddings = await this.embeddingModel.embedText(pdfSplittedText)
-
-                if (pdfEmbeddings.length !== pdfSplittedText.length) {
-                    throw new Error('Embeddings and text chunks length mismatch');
-                }
-
-                const pdfContentPath = filePath.split('.').slice(0, -1).join('.') + '.content.json';
-
-                const pdfData = {
-                    chunks: pdfSplittedText.map((text, i) => {
-                        return {
-                            content: text,
-                            embedding: pdfEmbeddings[i],
-                        }
-                    })
-                }
-
-                fs.writeFileSync(pdfContentPath, JSON.stringify(pdfData, null, 2));
-
-                return pdfContentPath;
-            case 'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
-                const docBuffer = fs.readFileSync(filePath);
-
-                const docText = (await officeParser.parseOffice(docBuffer)).toText()
-
-                const docSplittedText = splitText(docText, 512, 128)
-                const docEmbeddings = await this.embeddingModel.embedText(docSplittedText)
-
-                if (docEmbeddings.length !== docSplittedText.length) {
-                    throw new Error('Embeddings and text chunks length mismatch');
-                }
-
-                const docContentPath = filePath.split('.').slice(0, -1).join('.') + '.content.json';
-
-                const docData = {
-                    chunks: docSplittedText.map((text, i) => {
-                        return {
-                            content: text,
-                            embedding: docEmbeddings[i],
-                        }
-                    })
-                }
-
-                fs.writeFileSync(docContentPath, JSON.stringify(docData, null, 2));
-
-                return docContentPath;
+            }
+            case 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': {
+                const text = (await officeParser.parseOffice(buffer)).toText();
+                /* officeparser leaves equations out without a word. */
+                return (await docxHasEquations(buffer))
+                    ? `[This Word file contains equations, and they are missing from the text below. Do not judge the mathematics from it. A PDF export keeps more of them.]\n\n${text}`
+                    : text;
+            }
             default:
-                throw new Error(`Unsupported file type: ${fileType}`);
+                throw new Error(`Unsupported file type: ${mime satisfies never}`);
         }
     }
 
     async processFiles(files: File[]): Promise<FileRes[]> {
-        /* Resolve every file before any byte is written: one bad file in a
-           multi-select used to throw after the others were already stored
-           and recorded. */
+        /* Everything that can fail runs before anything is stored: one bad
+           file in a multi-select must not leave the others on disk, recorded
+           but attached to nothing. */
         const resolved = files.map((file) => {
             const type = resolveUploadType(file);
 
@@ -195,50 +187,64 @@ class UploadManager {
                 throw new UnsupportedUploadError(unsupportedUploadMessage(file));
             }
 
-            return { file, mime: type.mime };
+            return { file, type };
         });
 
-        const processedFiles: FileRes[] = [];
+        const read = await Promise.all(resolved.map(async ({ file, type }) => {
+            const buffer = Buffer.from(await file.arrayBuffer());
+            /* A copy for the parser: pdf.js takes the memory it is given. */
+            const text = await this.extractText(Buffer.from(buffer), type.mime);
 
-        await Promise.all(resolved.map(async ({ file, mime }) => {
+            if (!hasText(text)) {
+                throw new UnsupportedUploadError(unreadableUploadMessage(file, type.ext));
+            }
+
+            return { file, buffer, text };
+        }));
+
+        const ready: ((typeof read)[number] & { content: FileContent })[] = [];
+        for (const item of read) {
+            const chunks = splitText(item.text, 512, 128)
+            const embeddings = await this.embeddingModel.embedText(chunks)
+
+            if (embeddings.length !== chunks.length) {
+                throw new Error('Embeddings and text chunks length mismatch');
+            }
+
+            ready.push({
+                ...item,
+                content: {
+                    text: item.text,
+                    chunks: chunks.map((content, i) => ({ content, embedding: embeddings[i] })),
+                },
+            });
+        }
+
+        return ready.map(({ file, buffer, content }) => {
             const fileId = crypto.randomBytes(16).toString('hex');
-
             const fileExtension = file.name.split('.').pop();
-            const fileName = `${crypto.randomBytes(16).toString('hex')}.${fileExtension}`;
-            const filePath = path.join(UploadManager.uploadsDir, fileName);
+            const base = path.join(UploadManager.uploadsDir, crypto.randomBytes(16).toString('hex'));
+            const filePath = `${base}.${fileExtension}`;
+            const contentPath = `${base}.content.json`;
 
-            const buffer = Buffer.from(await file.arrayBuffer())
-
-            fs.writeFileSync(filePath, buffer);
-
-            /* A failed parse or embed must not leave the raw file behind: it
-               is never recorded, so nothing would ever read or delete it. */
-            let contentFilePath: string;
             try {
-                contentFilePath = await this.extractContentAndEmbed(filePath, mime);
+                fs.writeFileSync(filePath, buffer);
+                fs.writeFileSync(contentPath, JSON.stringify(content));
+                UploadManager.addNewRecordedFile({
+                    id: fileId,
+                    name: file.name,
+                    filePath,
+                    contentPath,
+                    uploadedAt: new Date().toISOString(),
+                });
             } catch (err) {
                 fs.rmSync(filePath, { force: true });
+                fs.rmSync(contentPath, { force: true });
                 throw err;
             }
 
-            const fileRecord: RecordedFile = {
-                id: fileId,
-                name: file.name,
-                filePath: filePath,
-                contentPath: contentFilePath,
-                uploadedAt: new Date().toISOString(),
-            }
-
-            UploadManager.addNewRecordedFile(fileRecord);
-
-            processedFiles.push({
-                fileExtension: fileExtension || '',
-                fileId,
-                fileName: file.name
-            });
-        }))
-
-        return processedFiles;
+            return { fileExtension: fileExtension || '', fileId, fileName: file.name };
+        });
     }
 }
 
