@@ -74,7 +74,7 @@ export const planWords = ({
   if (!onPlan && budget <= 0) return null;
   if (budget > 0 && week.usedMicros !== null) {
     const pct = Math.min(100, Math.round((week.usedMicros / budget) * 100));
-    return `${pct}% of your plan used${extraCredit ? ' and extra credit' : ''}`;
+    return `${pct}% of your plan used${extraCredit ? ', and you have extra credit' : ''}`;
   }
   return `Your publik plan is active${extraCredit ? ', and you have extra credit' : ''}`;
 };

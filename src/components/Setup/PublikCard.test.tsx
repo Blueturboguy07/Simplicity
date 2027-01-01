@@ -168,6 +168,12 @@ describe('use is a share, never money (owner, Dec 31 2026)', () => {
   });
 });
 
+it('publik did not answer yet: the card does not say that the computer is not linked', () => {
+  const html = unescape(render(afterMint({ claimState: null, balanceMicros: null, starterRemainingMicros: null })));
+  expect(html).toContain('Ready</p>');
+  expect(html).not.toContain('not linked');
+});
+
 describe('PublikBannerView', () => {
   it('renders the response message and exactly one link (top_up_url)', () => {
     const banner = bannerFor(

@@ -71,7 +71,9 @@ export const StatusLine = ({ status }: { status: PublikStatus }) => {
     <p className="text-[10px] sm:text-xs text-black/50 dark:text-white/50 mt-0.5 tabular-nums">
       {status.claimState === 'claimed'
         ? 'Linked to your publik account'
-        : 'Ready · this computer is not linked to an account yet'}
+        : status.claimState === 'anonymous'
+          ? 'Ready · this computer is not linked to an account yet'
+          : 'Ready'}
       {share && ` · ${share}`}
     </p>
   );

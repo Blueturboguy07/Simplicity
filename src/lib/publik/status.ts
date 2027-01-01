@@ -48,7 +48,10 @@ export async function getPublikStatus(
         ? (addCreditUrl ?? claimUrl)
         : (claimUrl ?? addCreditUrl)),
     claimState,
-    balanceMicros: snap.balanceMicros ?? state?.starterMicros ?? null,
+    /* An old saved grant is not the balance of a linked account. */
+    balanceMicros:
+      snap.balanceMicros ??
+      (claimState === 'claimed' ? null : (state?.starterMicros ?? null)),
     starterRemainingMicros: snap.starterRemainingMicros,
     onPlan: snap.onPlan,
     extraCredit: snap.extraCredit,

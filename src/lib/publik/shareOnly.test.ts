@@ -1,6 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { balanceLine, planWords } from './cta';
-import { PublikBalanceCache } from './balance';
+import { PublikBalanceCache, publikBalance } from './balance';
+import { getPublikStatus } from './status';
+import { readState } from './provision';
+
+vi.mock('./provision', () => ({
+  readState: vi.fn(),
+  publikProvider: () => undefined,
+  hasInstallCredential: () => true,
+  disclosureAccepted: () => true,
+}));
 
 const week = { usedMicros: 1_200_000, budgetMicros: 4_620_000, resetsAt: null };
 const base = {
@@ -19,7 +28,7 @@ describe('with a plan: the share, never a dollar balance', () => {
   });
   it('names bought extra credit without an amount', () => {
     expect(planWords({ week, onPlan: true, extraCredit: true })).toBe(
-      '26% of your plan used and extra credit',
+      '26% of your plan used, and you have extra credit',
     );
   });
   it('says words when there is no share', () => {
@@ -43,5 +52,16 @@ describe('with a plan: the share, never a dollar balance', () => {
     expect(cache.peek()).toMatchObject({ onPlan: true, extraCredit: true });
     cache.applyWallet({ plan: { kind: 'pack' }, pack: { remaining_micros: 1 } });
     expect(cache.peek().onPlan).toBe(false);
+  });
+  it('a plan that ended while the app runs is not called active', () => {
+    const cache = new PublikBalanceCache();
+    cache.applyWallet({ balance_micros: 5_000_000, plan: { kind: 'plan' }, week: { used_micros: 1, budget_micros: 2 } });
+    cache.observe(new Headers({ 'x-publik-balance': '2000000', 'x-publik-week-used': '0', 'x-publik-week-budget': 'none' }));
+    expect(cache.peek()).toMatchObject({ onPlan: false, weekBudgetMicros: null });
+  });
+  it('publik does not answer: an old saved grant is not shown as the balance', async () => {
+    publikBalance.reset();
+    vi.mocked(readState).mockReturnValue({ installId: 'i', state: 'active', claimState: 'claimed', starterMicros: 250_000 });
+    expect((await getPublikStatus()).balanceMicros).toBeNull();
   });
 });

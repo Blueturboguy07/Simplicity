@@ -77,6 +77,8 @@ export class PublikBalanceCache {
     if (used !== null) this.snap.weekUsedMicros = used;
     const budget = headers.get('x-publik-week-budget');
     if (budget !== null) this.snap.weekBudgetMicros = int(budget);
+    /* Every plan has a budget: "none" means that the plan ended. */
+    if (budget === 'none') this.snap.onPlan = false;
     const resets = headers.get('x-publik-week-resets-at');
     if (resets) this.snap.weekResetsAt = resets;
 
