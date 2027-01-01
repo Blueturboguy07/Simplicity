@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { UsageBlock } from '@/lib/types';
+import { noChargeLabel } from '@/lib/pricing/table';
 import { cn } from '@/lib/utils';
 import ProviderLogo from '../ui/ProviderLogo';
 import { usePublikStatus } from '@/lib/hooks/usePublikStatus';
@@ -25,14 +26,20 @@ const formatTokens = (n: number): string => {
   return `${n}`;
 };
 
-const FreeChip = ({ className }: { className?: string }) => (
+const NoChargeChip = ({
+  providerTypes,
+  className,
+}: {
+  providerTypes: string[];
+  className?: string;
+}) => (
   <span
     className={cn(
       'rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
       className,
     )}
   >
-    Free
+    {noChargeLabel(providerTypes)}
   </span>
 );
 
@@ -70,7 +77,9 @@ const UsageLine = ({ block }: { block: UsageBlock }) => {
       >
         {free ? (
           <>
-            <FreeChip />
+            <NoChargeChip
+              providerTypes={breakdown.map((e) => e.providerType)}
+            />
             <span>·</span>
           </>
         ) : (
@@ -120,7 +129,7 @@ const UsageLine = ({ block }: { block: UsageBlock }) => {
                   {entry.outputTokens.toLocaleString()} out
                 </span>
                 {entry.free ? (
-                  <FreeChip />
+                  <NoChargeChip providerTypes={[entry.providerType]} />
                 ) : entry.providerType === 'publik' ? null : entry.cost ==
                   null ? (
                   <span
@@ -141,7 +150,9 @@ const UsageLine = ({ block }: { block: UsageBlock }) => {
             <div className="flex items-center justify-between gap-3 px-3 py-2 text-xs font-medium">
               <span className="text-black/60 dark:text-white/60">Total</span>
               <span className="text-black dark:text-white tabular-nums">
-                {free ? 'Free' : formatCost(totalCost)}
+                {free
+                  ? noChargeLabel(breakdown.map((e) => e.providerType))
+                  : formatCost(totalCost)}
               </span>
             </div>
           )}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   estimateCostUSD,
+  noChargeLabel,
   resolvePricingKey,
   FREE_PROVIDER_TYPES,
   MODEL_PRICING,
@@ -56,6 +57,12 @@ describe('resolvePricingKey', () => {
     for (const providerType of FREE_PROVIDER_TYPES) {
       expect(resolvePricingKey(providerType, 'some-model')).toBeNull();
     }
+  });
+
+  it('calls a Claude plan what it is, and only local models free', () => {
+    expect(noChargeLabel(['ollama'])).toBe('Free');
+    expect(noChargeLabel(['claudecode'])).toBe('Your plan');
+    expect(noChargeLabel(['ollama', 'claudecode'])).toBe('Your plan');
   });
 
   it('falls back to the bare model key for an unrecognized provider type', () => {

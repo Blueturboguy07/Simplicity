@@ -177,6 +177,12 @@ export const FREE_PROVIDER_TYPES = new Set([
   'transformers',
 ]);
 
+/** What to call an answer that adds no bill of its own. A Claude Code answer
+ *  is not free: the user pays for the plan, and the answer counts toward its
+ *  limits. So "Free" is only for models that cost nothing at all. */
+export const noChargeLabel = (providerTypes: string[]): string =>
+  providerTypes.includes('claudecode') ? 'Your plan' : 'Free';
+
 /**
  * Normalize a (providerType, catalog model key) pair to a MODEL_PRICING key.
  * Mirrors the catalog's actual keys (catalog.ts): gemini keys carry a
