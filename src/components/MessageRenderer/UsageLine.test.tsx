@@ -5,7 +5,7 @@ import type { UsageBlock } from '@/lib/types';
 
 /* The app does not know publik's price: a publik answer shows no dollar
    amount. An answer with the user's own key still shows its cost. */
-const html = (providerType: string) =>
+const html = (providerType: string, free = false) =>
   renderToStaticMarkup(
     <UsageLine
       block={
@@ -13,8 +13,8 @@ const html = (providerType: string) =>
           id: 'u1',
           type: 'usage',
           data: {
-            totalCost: 0.0042,
-            free: false,
+            totalCost: free ? 0 : 0.0042,
+            free,
             breakdown: [
               {
                 providerId: 'p1',
@@ -23,8 +23,8 @@ const html = (providerType: string) =>
                 label: 'Model',
                 inputTokens: 1000,
                 outputTokens: 200,
-                cost: 0.0042,
-                free: false,
+                cost: free ? null : 0.0042,
+                free,
               },
             ],
           },
@@ -40,5 +40,12 @@ describe('usage line', () => {
   });
   it('shows the cost of an answer with an own key', () => {
     expect(html('openai')).toContain('~$0.0042');
+  });
+  it('says a Claude plan answer is on the plan, not free', () => {
+    expect(html('claudecode', true)).toContain('Your plan');
+    expect(html('claudecode', true)).not.toContain('Free');
+  });
+  it('says a local answer is free', () => {
+    expect(html('ollama', true)).toContain('Free');
   });
 });

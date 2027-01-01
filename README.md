@@ -47,8 +47,8 @@ This is an early beta — a starting point. The core loop (search → sources �
 - **Behind-the-scenes transparency** — watch the exact search queries, every source found, and each research step as it happens.
 - **Deep research** — a capped multi-round research loop that scrapes and reads pages, then writes a long-form sectioned report.
 - **Model council** — up to 3 models from different vendors answer the same question in parallel from the same sources; a chair model compares them and calls out where they agree and disagree.
-- **Price per query** — with your own key, every answer shows what it cost you ("$0.0042 · 12.4k tokens", per-model breakdown). Local models and Claude-subscription answers show **Free**.
-- **Your models, your choice** — pick per message: local Ollama (free), your Claude plan (free), or GPT-5.1 / Gemini 2.5 Pro / Claude Opus 4.8 / Grok on your keys. Nothing is locked.
+- **Price per query** — with your own key, every answer shows what it cost you ("$0.0042 · 12.4k tokens", per-model breakdown). Local models show **Free**, and Claude-subscription answers show **Your plan**.
+- **Your models, your choice** — pick per message: local Ollama (free), your Claude plan (no extra bill), or GPT-5.1 / Gemini 2.5 Pro / Claude Opus 4.8 / Grok on your keys. Nothing is locked.
 - **Incognito threads** — flip the lock and the thread is never written to disk.
 - **Export** — Markdown, PDF, or CSV of any answer.
 - **Private by construction** — searches run through your local metasearch, chats live in a local SQLite file, API keys stay on your device. The packaged apps send anonymous [usage counts](#usage-counts) and nothing else.

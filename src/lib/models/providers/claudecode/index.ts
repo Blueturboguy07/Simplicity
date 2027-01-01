@@ -4,6 +4,7 @@ import BaseEmbedding from '../../base/embedding';
 import BaseModelProvider from '../../base/provider';
 import BaseLLM from '../../base/llm';
 import ClaudeCodeLLM, { findClaudeBinary } from './claudeCodeLLM';
+import { withServedNames } from './modelNames';
 
 /* Claude through the user's own Claude Code install.
  *
@@ -33,7 +34,9 @@ const providerConfigFields: UIConfigField[] = [
 ];
 
 /* Aliases rather than pinned IDs: the CLI resolves these to whatever the
-   current model is, so this list doesn't rot when a new Claude ships. */
+   current model is, so this list doesn't rot when a new Claude ships. The
+   names carry no version for the same reason: getDefaultModels adds the one
+   the CLI reports, and these stand in when it can't say. */
 const models: Model[] = [
   { key: 'opus', name: 'Claude Opus' },
   { key: 'sonnet', name: 'Claude Sonnet' },
@@ -56,7 +59,11 @@ class ClaudeCodeProvider extends BaseModelProvider<ClaudeCodeConfig> {
   }
 
   async getDefaultModels(): Promise<ModelList> {
-    return { embedding: [], chat: models };
+    const binary = this.config.binary || findClaudeBinary();
+    return {
+      embedding: [],
+      chat: binary ? await withServedNames(binary, models) : models,
+    };
   }
 
   async getModelList(): Promise<ModelList> {

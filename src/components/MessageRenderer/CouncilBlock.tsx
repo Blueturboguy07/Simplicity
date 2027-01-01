@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { CouncilBlock as CouncilBlockType, CouncilMember } from '@/lib/types';
+import { noChargeLabel } from '@/lib/pricing/table';
 import { cn } from '@/lib/utils';
 import ProviderLogo from '../ui/ProviderLogo';
 
@@ -50,7 +51,7 @@ const StatusIcon = ({ status }: { status: CouncilMember['status'] }) => {
 /* No dollar amount for publik API: a person's publik use is never shown as
    money (owner, Dec 31 2026). */
 const memberCost = (m: CouncilMember) => {
-  if (m.free) return 'Free';
+  if (m.free) return noChargeLabel([m.providerType]);
   if (m.providerType === 'publik' || m.cost == null) return '';
   return formatCost(m.cost);
 };
@@ -141,7 +142,7 @@ const CouncilBlockRenderer = ({ block }: { block: CouncilBlockType }) => {
         {stillRunning && costEstimate && (costEstimate.free || !viaPublik) && (
           <span className="text-[11px] text-black/40 dark:text-white/40 tabular-nums">
             {costEstimate.free
-              ? 'Free'
+              ? noChargeLabel(members.map((m) => m.providerType))
               : `~${formatCost(costEstimate.totalUSD ?? 0)} est.`}
           </span>
         )}

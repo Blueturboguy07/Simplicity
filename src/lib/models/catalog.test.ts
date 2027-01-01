@@ -102,3 +102,36 @@ describe('catalog — publik API', () => {
     });
   });
 });
+
+describe('catalog — Claude', () => {
+  const names = (providers: MinimalProvider[]) =>
+    availableRows(providers).map((r) => r.row.name);
+
+  const claudeCode: MinimalProvider = {
+    ...provider('p-claude', 'claudecode', []),
+    chatModels: [
+      { key: 'opus', name: 'Claude Opus 5.6' },
+      { key: 'sonnet', name: 'Claude Sonnet 5.6' },
+      { key: 'haiku', name: 'Claude Haiku 5.5' },
+    ],
+  };
+
+  it('a Claude plan shows all three models, under the names the CLI reports', () => {
+    expect(names([claudeCode])).toEqual([
+      'Claude Sonnet 5.6',
+      'Claude Opus 5.6',
+      'Claude Haiku 5.5',
+    ]);
+    expect(availableRows([claudeCode]).every((r) => r.free)).toBe(true);
+  });
+
+  it('an API key keeps the fixed name of the exact model it calls', () => {
+    const anthropic: MinimalProvider = {
+      ...provider('p-anthropic', 'anthropic', []),
+      chatModels: [
+        { key: 'claude-opus-4-8', name: 'whatever the API calls it' },
+      ],
+    };
+    expect(names([anthropic])).toEqual(['Claude Opus 4.8']);
+  });
+});

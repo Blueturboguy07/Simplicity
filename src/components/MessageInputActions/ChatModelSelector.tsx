@@ -7,6 +7,7 @@ import {
   availableRows,
   resolveBest,
 } from '@/lib/models/catalog';
+import { noChargeLabel } from '@/lib/pricing/table';
 import { cn } from '@/lib/utils';
 import { Popover, PopoverButton, PopoverPanel } from '@headlessui/react';
 import { useEffect, useMemo, useState } from 'react';
@@ -16,9 +17,10 @@ import { AnimatePresence, motion } from 'motion/react';
 import ProviderLogo from '../ui/ProviderLogo';
 
 /* The model picker, shaped like Perplexity's (2026-07): Best on top with a
-   subtitle, then a flat list of models — logo, real name, New/Free badges,
-   check on the selected row, and a nested "Thinking" toggle under a selected
-   reasoning-capable model. No locks anywhere: what's connected is usable. */
+   subtitle, then a flat list of models — logo, real name, New and Free /
+   Your plan badges, check on the selected row, and a nested "Thinking" toggle
+   under a selected reasoning-capable model. No locks anywhere: what's
+   connected is usable. */
 
 const THINKING_STORAGE_KEY = 'thinkingEnabled';
 
@@ -180,7 +182,9 @@ const ModelSelector = () => {
             )}
             {r.free && (
               <span className="shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-                Free
+                {noChargeLabel([
+                  providers.find((p) => p.id === r.providerId)?.type ?? '',
+                ])}
               </span>
             )}
           </div>
